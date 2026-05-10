@@ -69,16 +69,23 @@
             },
             "2026": {
                 kindergeld: 259.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbEhegatte: 1600.00,
-                // Projection values for 2026
+                // Official values for 2026 based on DT_2026.pdf
                 dtGroups: [
-                    { min: 0, max: 2100, vals: [480, 551, 645, 689] }, { min: 2101, max: 2500, vals: [504, 579, 678, 724] },
-                    { min: 2501, max: 2900, vals: [528, 614, 710, 758] }, { min: 2901, max: 3300, vals: [552, 642, 742, 793] },
-                    { min: 3301, max: 3700, vals: [576, 670, 774, 827] }, { min: 3701, max: 4100, vals: [615, 709, 826, 882] },
-                    { min: 4101, max: 4500, vals: [653, 748, 878, 938] }, { min: 4501, max: 4900, vals: [692, 786, 929, 993] },
-                    { min: 4901, max: 5300, vals: [730, 825, 981, 1048] }, { min: 5301, max: 5700, vals: [768, 863, 1032, 1103] },
-                    { min: 5701, max: 6400, vals: [807, 940, 1084, 1158] }, { min: 6401, max: 7200, vals: [845, 983, 1136, 1213] },
-                    { min: 7201, max: 8000, vals: [884, 1038, 1187, 1268] }, { min: 8001, max: 9700, vals: [922, 1093, 1239, 1323] },
-                    { min: 9701, max: 99999, vals: [960, 1102, 1290, 1378] }
+                    { min: 0, max: 2100, vals: [486, 558, 653, 698] },
+                    { min: 2101, max: 2500, vals: [511, 586, 686, 733] },
+                    { min: 2501, max: 2900, vals: [535, 614, 719, 768] },
+                    { min: 2901, max: 3300, vals: [559, 642, 751, 803] },
+                    { min: 3301, max: 3700, vals: [584, 670, 784, 838] },
+                    { min: 3701, max: 4100, vals: [623, 715, 836, 894] },
+                    { min: 4101, max: 4500, vals: [661, 759, 889, 950] },
+                    { min: 4501, max: 4900, vals: [700, 804, 941, 1006] },
+                    { min: 4901, max: 5300, vals: [739, 849, 993, 1061] },
+                    { min: 5301, max: 5700, vals: [778, 893, 1045, 1117] },
+                    { min: 5701, max: 6400, vals: [817, 938, 1098, 1173] },
+                    { min: 6401, max: 7200, vals: [856, 983, 1150, 1229] },
+                    { min: 7201, max: 8000, vals: [895, 1027, 1202, 1285] },
+                    { min: 8001, max: 9700, vals: [934, 1072, 1254, 1341] },
+                    { min: 9701, max: 99999, vals: [972, 1116, 1306, 1396] }
                 ]
             }
         };
@@ -567,7 +574,7 @@
                                     <div>
                                         <h1 className="text-2xl font-bold text-slate-900 mb-2">Unterhaltsrechner</h1>
                                         <p className="text-slate-600">
-                                            Berechnung des paritätischen Wechselmodells (50/50 Betreuung).
+                                            Berechnung des paritätischen Wechselmodells.
                                         </p>
                                     </div>
                                     <div className="flex gap-2">
@@ -604,7 +611,7 @@
                                             <div>
                                                 <label className="block text-xs font-semibold text-slate-500 uppercase">Berechnungsjahr</label>
                                                 <select value={selectedJahr} onChange={e => setSelectedJahr(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded">
-                                                    <option value="2026">2026 (Prognose)</option>
+                                                    <option value="2026">2026</option>
                                                     <option value="2025">2025</option>
                                                     <option value="2024">2024</option>
                                                 </select>
