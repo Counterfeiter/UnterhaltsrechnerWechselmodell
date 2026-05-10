@@ -42,7 +42,7 @@
         // ==========================================
         const UNTERHALTS_DATEN = {
             "2024": {
-                kindergeld: 250.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbEhegatte: 1600.00,
+                kindergeld: 250.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
                 dtGroups: [
                     { min: 0, max: 2100, vals: [480, 551, 645, 689] }, { min: 2101, max: 2500, vals: [504, 579, 678, 724] },
                     { min: 2501, max: 2900, vals: [528, 607, 710, 758] }, { min: 2901, max: 3300, vals: [552, 634, 742, 793] },
@@ -55,7 +55,7 @@
                 ]
             },
             "2025": {
-                kindergeld: 255.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbEhegatte: 1600.00,
+                kindergeld: 255.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
                 dtGroups: [
                     { min: 0, max: 2100, vals: [482, 554, 649, 693] }, { min: 2101, max: 2500, vals: [507, 582, 682, 728] },
                     { min: 2501, max: 2900, vals: [531, 610, 714, 763] }, { min: 2901, max: 3300, vals: [555, 638, 747, 797] },
@@ -68,7 +68,7 @@
                 ]
             },
             "2026": {
-                kindergeld: 259.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbEhegatte: 1600.00,
+                kindergeld: 259.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
                 // Official values for 2026 based on DT_2026.pdf
                 dtGroups: [
                     { min: 0, max: 2100, vals: [486, 558, 653, 698] },
@@ -117,21 +117,27 @@
 
             berechneWechselmodell: function (inputs) {
                 const {
-                    jahr, vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden,
-                    mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden,
+                    jahr, vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden, vaterErwerbstaetig,
+                    mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden, mutterErwerbstaetig,
                     kinderArray, kgEmpfaenger, mitEhegattenunterhalt
                 } = inputs;
 
                 const data = UNTERHALTS_DATEN[jahr] || UNTERHALTS_DATEN["2026"];
                 const valKindergeld = data.kindergeld;
                 const sbAngemessen = data.sbAngemessen;
-                const sbNotwendig = data.sbNotwendig;
-                const sbEhegatte = data.sbEhegatte;
+
+                // Dynamic retention limits based on employment status
+                const sbNotwendigVater = vaterErwerbstaetig ? data.sbNotwendig : data.sbNotwendigNichtErwerb;
+                const sbNotwendigMutter = mutterErwerbstaetig ? data.sbNotwendig : data.sbNotwendigNichtErwerb;
+                const sbEhegatteVater = vaterErwerbstaetig ? data.sbEhegatte : data.sbEhegatteNichtErwerb;
+                const sbEhegatteMutter = mutterErwerbstaetig ? data.sbEhegatte : data.sbEhegatteNichtErwerb;
+
                 const numKinder = kinderArray.length;
 
                 // 1. Calculate adjusted net incomes (enforcing min 0)
-                const vaterErwerbActive = mitEhegattenunterhalt ? Math.min(vaterDavonErwerb, vaterNetto) : vaterNetto;
-                const mutterErwerbActive = mitEhegattenunterhalt ? Math.min(mutterDavonErwerb, mutterNetto) : mutterNetto;
+                // If not employed, working income is considered 0 regardless of input.
+                const vaterErwerbActive = vaterErwerbstaetig ? (mitEhegattenunterhalt ? Math.min(vaterDavonErwerb, vaterNetto) : vaterNetto) : 0;
+                const mutterErwerbActive = mutterErwerbstaetig ? (mitEhegattenunterhalt ? Math.min(mutterDavonErwerb, mutterNetto) : mutterNetto) : 0;
 
                 const vaterNettoErwerb = Math.max(0, this.round2(vaterErwerbActive - vaterBerufsaufwand));
                 const vaterVorSchulden = Math.max(0, this.round2(vaterNetto - (vaterErwerbActive - vaterNettoErwerb)));
@@ -257,7 +263,11 @@
                     einkommenNachKindVater, einkommenNachKindMutter,
                     bonusVater, bonusMutter, finalIncomeVater, finalIncomeMutter,
                     ehegattenUnterhaltRaw, gesamtZahlungRaw, restVater, restMutter,
-                    meta: { kindergeld: valKindergeld, sbAngemessen, sbNotwendig, sbEhegatte, kgEmpfaenger, jahr, mitEhegattenunterhalt }
+                    meta: {
+                        kindergeld: valKindergeld, sbAngemessen, kgEmpfaenger, jahr, mitEhegattenunterhalt,
+                        sbNotwendigVater, sbNotwendigMutter, sbEhegatteVater, sbEhegatteMutter,
+                        vaterErwerbstaetig, mutterErwerbstaetig
+                    }
                 };
             }
         };
@@ -270,11 +280,13 @@
             const [kgEmpfaenger, setKgEmpfaenger] = useState("Mutter");
             const [mitEhegattenunterhalt, setMitEhegattenunterhalt] = useState(true);
 
+            const [vaterErwerbstaetig, setVaterErwerbstaetig] = useState(true);
             const [vaterNetto, setVaterNetto] = useState("4000,00");
             const [vaterDavonErwerb, setVaterDavonErwerb] = useState("4000,00");
             const [vaterBerufsaufwand, setVaterBerufsaufwand] = useState("0,00");
             const [vaterSchulden, setVaterSchulden] = useState("0,00");
 
+            const [mutterErwerbstaetig, setMutterErwerbstaetig] = useState(true);
             const [mutterNetto, setMutterNetto] = useState("2500,00");
             const [mutterDavonErwerb, setMutterDavonErwerb] = useState("2500,00");
             const [mutterBerufsaufwand, setMutterBerufsaufwand] = useState("0,00");
@@ -301,14 +313,19 @@
                         if (data.selectedJahr) setSelectedJahr(data.selectedJahr);
                         if (data.kgEmpfaenger) setKgEmpfaenger(data.kgEmpfaenger);
                         if (data.mitEhegattenunterhalt !== undefined) setMitEhegattenunterhalt(data.mitEhegattenunterhalt);
+
+                        if (data.vaterErwerbstaetig !== undefined) setVaterErwerbstaetig(data.vaterErwerbstaetig);
                         if (data.vaterNetto !== undefined) setVaterNetto(data.vaterNetto);
                         if (data.vaterDavonErwerb !== undefined) setVaterDavonErwerb(data.vaterDavonErwerb);
                         if (data.vaterBerufsaufwand !== undefined) setVaterBerufsaufwand(data.vaterBerufsaufwand);
                         if (data.vaterSchulden !== undefined) setVaterSchulden(data.vaterSchulden);
+
+                        if (data.mutterErwerbstaetig !== undefined) setMutterErwerbstaetig(data.mutterErwerbstaetig);
                         if (data.mutterNetto !== undefined) setMutterNetto(data.mutterNetto);
                         if (data.mutterDavonErwerb !== undefined) setMutterDavonErwerb(data.mutterDavonErwerb);
                         if (data.mutterBerufsaufwand !== undefined) setMutterBerufsaufwand(data.mutterBerufsaufwand);
                         if (data.mutterSchulden !== undefined) setMutterSchulden(data.mutterSchulden);
+
                         if (data.numKinder !== undefined) {
                             setNumKinder(data.numKinder);
                             if (data.kinder) setKinder(data.kinder);
@@ -327,8 +344,8 @@
             const handleShareLink = () => {
                 const stateToSave = {
                     selectedJahr, kgEmpfaenger, mitEhegattenunterhalt,
-                    vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden,
-                    mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden,
+                    vaterErwerbstaetig, vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden,
+                    mutterErwerbstaetig, mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden,
                     numKinder, kinder
                 };
                 try {
@@ -382,14 +399,19 @@
                 csv += `selectedJahr;${selectedJahr}\n`;
                 csv += `kgEmpfaenger;${kgEmpfaenger}\n`;
                 csv += `mitEhegattenunterhalt;${mitEhegattenunterhalt ? 'Ja' : 'Nein'}\n`;
+
+                csv += `vaterErwerbstaetig;${vaterErwerbstaetig ? 'Ja' : 'Nein'}\n`;
                 csv += `vaterNetto;${vaterNetto}\n`;
                 csv += `vaterDavonErwerb;${vaterDavonErwerb}\n`;
                 csv += `vaterBerufsaufwand;${vaterBerufsaufwand}\n`;
                 csv += `vaterSchulden;${vaterSchulden}\n`;
+
+                csv += `mutterErwerbstaetig;${mutterErwerbstaetig ? 'Ja' : 'Nein'}\n`;
                 csv += `mutterNetto;${mutterNetto}\n`;
                 csv += `mutterDavonErwerb;${mutterDavonErwerb}\n`;
                 csv += `mutterBerufsaufwand;${mutterBerufsaufwand}\n`;
                 csv += `mutterSchulden;${mutterSchulden}\n`;
+
                 csv += `numKinder;${numKinder}\n`;
                 kinder.forEach((k, idx) => {
                     csv += `kind_${idx}_alter;${k.alter}\n`;
@@ -421,11 +443,14 @@
                     if (data.mitEhegattenunterhalt !== undefined) {
                         setMitEhegattenunterhalt(data.mitEhegattenunterhalt === 'Ja' || data.mitEhegattenunterhalt === 'true');
                     }
+
+                    if (data.vaterErwerbstaetig !== undefined) setVaterErwerbstaetig(data.vaterErwerbstaetig === 'Ja' || data.vaterErwerbstaetig === 'true');
                     if (data.vaterNetto !== undefined) setVaterNetto(data.vaterNetto);
                     if (data.vaterDavonErwerb !== undefined) setVaterDavonErwerb(data.vaterDavonErwerb);
                     if (data.vaterBerufsaufwand !== undefined) setVaterBerufsaufwand(data.vaterBerufsaufwand);
                     if (data.vaterSchulden !== undefined) setVaterSchulden(data.vaterSchulden);
 
+                    if (data.mutterErwerbstaetig !== undefined) setMutterErwerbstaetig(data.mutterErwerbstaetig === 'Ja' || data.mutterErwerbstaetig === 'true');
                     if (data.mutterNetto !== undefined) setMutterNetto(data.mutterNetto);
                     if (data.mutterDavonErwerb !== undefined) setMutterDavonErwerb(data.mutterDavonErwerb);
                     if (data.mutterBerufsaufwand !== undefined) setMutterBerufsaufwand(data.mutterBerufsaufwand);
@@ -462,27 +487,27 @@
 
             // Parse raw inputs for UI validation flags
             const vNettoVal = parseNum(vaterNetto);
-            const vErwerbValRaw = parseNum(vaterDavonErwerb);
+            const vErwerbValRaw = vaterErwerbstaetig ? parseNum(vaterDavonErwerb) : 0;
             const vAufwandVal = parseNum(vaterBerufsaufwand);
             const vSchuldenVal = parseNum(vaterSchulden);
 
             const mNettoVal = parseNum(mutterNetto);
-            const mErwerbValRaw = parseNum(mutterDavonErwerb);
+            const mErwerbValRaw = mutterErwerbstaetig ? parseNum(mutterDavonErwerb) : 0;
             const mAufwandVal = parseNum(mutterBerufsaufwand);
             const mSchuldenVal = parseNum(mutterSchulden);
 
             // Validation flags for Father
-            const vNegativeInput = vNettoVal < 0 || vErwerbValRaw < 0 || vAufwandVal < 0 || vSchuldenVal < 0;
-            const vErwerbCapped = mitEhegattenunterhalt && (vErwerbValRaw > vNettoVal);
-            const vErwerbVal = Math.min(vNettoVal, Math.max(0, mitEhegattenunterhalt ? vErwerbValRaw : vNettoVal));
-            const showVaterAufwandWarning = vAufwandVal > Math.min(150, vErwerbVal * 0.05);
+            const vNegativeInput = vNettoVal < 0 || parseNum(vaterDavonErwerb) < 0 || vAufwandVal < 0 || vSchuldenVal < 0;
+            const vErwerbCapped = vaterErwerbstaetig && mitEhegattenunterhalt && (vErwerbValRaw > vNettoVal);
+            const vErwerbVal = vaterErwerbstaetig ? Math.min(vNettoVal, Math.max(0, mitEhegattenunterhalt ? vErwerbValRaw : vNettoVal)) : 0;
+            const showVaterAufwandWarning = vaterErwerbstaetig && vAufwandVal > Math.min(150, vErwerbVal * 0.05);
             const vAbzuegeHigh = (vAufwandVal + vSchuldenVal) > vNettoVal;
 
             // Validation flags for Mother
-            const mNegativeInput = mNettoVal < 0 || mErwerbValRaw < 0 || mAufwandVal < 0 || mSchuldenVal < 0;
-            const mErwerbCapped = mitEhegattenunterhalt && (mErwerbValRaw > mNettoVal);
-            const mErwerbVal = Math.min(mNettoVal, Math.max(0, mitEhegattenunterhalt ? mErwerbValRaw : mNettoVal));
-            const showMutterAufwandWarning = mAufwandVal > Math.min(150, mErwerbVal * 0.05);
+            const mNegativeInput = mNettoVal < 0 || parseNum(mutterDavonErwerb) < 0 || mAufwandVal < 0 || mSchuldenVal < 0;
+            const mErwerbCapped = mutterErwerbstaetig && mitEhegattenunterhalt && (mErwerbValRaw > mNettoVal);
+            const mErwerbVal = mutterErwerbstaetig ? Math.min(mNettoVal, Math.max(0, mitEhegattenunterhalt ? mErwerbValRaw : mNettoVal)) : 0;
+            const showMutterAufwandWarning = mutterErwerbstaetig && mAufwandVal > Math.min(150, mErwerbVal * 0.05);
             const mAbzuegeHigh = (mAufwandVal + mSchuldenVal) > mNettoVal;
 
             // Validation for Children
@@ -496,23 +521,18 @@
 
                 const inputs = {
                     jahr: selectedJahr,
-                    vaterNetto: Math.max(0, vNettoVal),
-                    vaterDavonErwerb: Math.max(0, vErwerbVal),
-                    vaterBerufsaufwand: Math.max(0, vAufwandVal),
-                    vaterSchulden: Math.max(0, vSchuldenVal),
-                    mutterNetto: Math.max(0, mNettoVal),
-                    mutterDavonErwerb: Math.max(0, mErwerbVal),
-                    mutterBerufsaufwand: Math.max(0, mAufwandVal),
-                    mutterSchulden: Math.max(0, mSchuldenVal),
+                    vaterErwerbstaetig, vaterNetto: Math.max(0, vNettoVal), vaterDavonErwerb: Math.max(0, vErwerbVal), vaterBerufsaufwand: Math.max(0, vAufwandVal), vaterSchulden: Math.max(0, vSchuldenVal),
+                    mutterErwerbstaetig, mutterNetto: Math.max(0, mNettoVal), mutterDavonErwerb: Math.max(0, mErwerbVal), mutterBerufsaufwand: Math.max(0, mAufwandVal), mutterSchulden: Math.max(0, mSchuldenVal),
                     kinderArray: mappedKinder,
                     kgEmpfaenger, mitEhegattenunterhalt
                 };
 
                 return UnterhaltsEngine.berechneWechselmodell(inputs);
             }, [
-                selectedJahr, vNettoVal, vErwerbVal, vAufwandVal, vSchuldenVal,
-                mNettoVal, mErwerbVal, mAufwandVal, mSchuldenVal, kinder,
-                kgEmpfaenger, mitEhegattenunterhalt
+                selectedJahr,
+                vaterErwerbstaetig, vNettoVal, vErwerbVal, vAufwandVal, vSchuldenVal,
+                mutterErwerbstaetig, mNettoVal, mErwerbVal, mAufwandVal, mSchuldenVal,
+                kinder, kgEmpfaenger, mitEhegattenunterhalt
             ]);
 
             // Formatter helpers
@@ -535,8 +555,8 @@
 
             const isVaterZahltEU = mitEhegattenunterhalt && calc.ehegattenUnterhaltRaw > 0;
             const isMutterZahltEU = mitEhegattenunterhalt && calc.ehegattenUnterhaltRaw < 0;
-            const limitVater = isVaterZahltEU ? calc.meta.sbEhegatte : calc.meta.sbNotwendig;
-            const limitMutter = isMutterZahltEU ? calc.meta.sbEhegatte : calc.meta.sbNotwendig;
+            const limitVater = isVaterZahltEU ? calc.meta.sbEhegatteVater : calc.meta.sbNotwendigVater;
+            const limitMutter = isMutterZahltEU ? calc.meta.sbEhegatteMutter : calc.meta.sbNotwendigMutter;
 
             const altersstufen = ["0-5 Jahre", "6-11 Jahre", "12-17 Jahre", "ab 18 Jahre"];
 
@@ -646,7 +666,13 @@
                                     </div>
 
                                     <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-500">
-                                        <h2 className="text-lg font-bold text-blue-700 border-b pb-2 mb-4">Eingaben Vater</h2>
+                                        <div className="flex items-center justify-between border-b pb-2 mb-4">
+                                            <h2 className="text-lg font-bold text-blue-700">Eingaben Vater</h2>
+                                            <label className="flex items-center space-x-1 cursor-pointer">
+                                                <input type="checkbox" checked={vaterErwerbstaetig} onChange={e => setVaterErwerbstaetig(e.target.checked)} className="w-3 h-3 text-blue-600 rounded focus:ring-blue-500" />
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase">Erwerbstätig</span>
+                                            </label>
+                                        </div>
 
                                         {vNegativeInput && (
                                             <div className="mb-4 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
@@ -657,7 +683,7 @@
                                         <div className="space-y-3">
                                             <div><label className="block text-xs font-semibold text-slate-500 uppercase">Nettoeinkommen</label><input type="text" inputMode="decimal" value={vaterNetto} onChange={e => setVaterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-blue-500 ${parseNum(vaterNetto) < 0 ? 'border-red-400' : ''}`} /></div>
 
-                                            {mitEhegattenunterhalt && (
+                                            {mitEhegattenunterhalt && vaterErwerbstaetig && (
                                                 <div>
                                                     <label className="block text-xs font-semibold text-slate-500 uppercase">Davon Erwerb</label>
                                                     <input type="text" inputMode="decimal" value={vaterDavonErwerb} onChange={e => setVaterDavonErwerb(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-blue-500 ${vErwerbCapped || parseNum(vaterDavonErwerb) < 0 ? 'border-red-400' : ''}`} />
@@ -687,7 +713,13 @@
                                     </div>
 
                                     <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-pink-500">
-                                        <h2 className="text-lg font-bold text-pink-700 border-b pb-2 mb-4">Eingaben Mutter</h2>
+                                        <div className="flex items-center justify-between border-b pb-2 mb-4">
+                                            <h2 className="text-lg font-bold text-pink-700">Eingaben Mutter</h2>
+                                            <label className="flex items-center space-x-1 cursor-pointer">
+                                                <input type="checkbox" checked={mutterErwerbstaetig} onChange={e => setMutterErwerbstaetig(e.target.checked)} className="w-3 h-3 text-pink-600 rounded focus:ring-pink-500" />
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase">Erwerbstätig</span>
+                                            </label>
+                                        </div>
 
                                         {mNegativeInput && (
                                             <div className="mb-4 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
@@ -698,7 +730,7 @@
                                         <div className="space-y-3">
                                             <div><label className="block text-xs font-semibold text-slate-500 uppercase">Nettoeinkommen</label><input type="text" inputMode="decimal" value={mutterNetto} onChange={e => setMutterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-pink-50 border rounded focus:ring-pink-500 ${parseNum(mutterNetto) < 0 ? 'border-red-400' : 'border-pink-200'}`} /></div>
 
-                                            {mitEhegattenunterhalt && (
+                                            {mitEhegattenunterhalt && mutterErwerbstaetig && (
                                                 <div>
                                                     <label className="block text-xs font-semibold text-slate-500 uppercase">Davon Erwerb</label>
                                                     <input type="text" inputMode="decimal" value={mutterDavonErwerb} onChange={e => setMutterDavonErwerb(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-pink-500 ${mErwerbCapped || parseNum(mutterDavonErwerb) < 0 ? 'border-red-400' : ''}`} />
@@ -875,6 +907,7 @@
                                                         Individuelle Haltelinie:<br />
                                                         <span className="font-mono font-semibold text-slate-700">{fmt(limitVater)}</span>
                                                         {isVaterZahltEU ? " (Als Zahler von Ehegattenunterhalt)" : " (Als reiner Kindesunterhaltszahler)"}
+                                                        {!vaterErwerbstaetig && !isVaterZahltEU && " / Nicht erwerbstätig"}
                                                     </p>
                                                 </div>
                                             </div>
@@ -889,6 +922,7 @@
                                                         Individuelle Haltelinie:<br />
                                                         <span className="font-mono font-semibold text-slate-700">{fmt(limitMutter)}</span>
                                                         {isMutterZahltEU ? " (Als Zahlerin von Ehegattenunterhalt)" : " (Als reine Kindesunterhaltszahlerin)"}
+                                                        {!mutterErwerbstaetig && !isMutterZahltEU && " / Nicht erwerbstätig"}
                                                     </p>
                                                 </div>
                                             </div>
@@ -973,8 +1007,8 @@
                                     {mitEhegattenunterhalt && (
                                         <tr>
                                             <td className="py-1 pl-4 text-gray-700 italic">davon Erwerbseinkommen</td>
-                                            <td className="py-1 text-right text-gray-700 italic">{fmt(vErwerbVal)}</td>
-                                            <td className="py-1 text-right text-gray-700 italic">{fmt(mErwerbVal)}</td>
+                                            <td className="py-1 text-right text-gray-700 italic">{vaterErwerbstaetig ? fmt(vErwerbVal) : '0,00 €'}</td>
+                                            <td className="py-1 text-right text-gray-700 italic">{mutterErwerbstaetig ? fmt(mErwerbVal) : '0,00 €'}</td>
                                         </tr>
                                     )}
                                     <tr>
@@ -1164,8 +1198,14 @@
                                     </tr>
                                     <tr className="border-b border-gray-300">
                                         <td className="py-1">Individueller Selbstbehalt</td>
-                                        <td className="py-1 text-right">{fmt(limitVater)}</td>
-                                        <td className="py-1 text-right">{fmt(limitMutter)}</td>
+                                        <td className="py-1 text-right">
+                                            {fmt(limitVater)}
+                                            <span className="text-xs text-gray-500 block">({vaterErwerbstaetig ? 'Erwerbstätig' : 'Nicht erwerbst.'})</span>
+                                        </td>
+                                        <td className="py-1 text-right">
+                                            {fmt(limitMutter)}
+                                            <span className="text-xs text-gray-500 block">({mutterErwerbstaetig ? 'Erwerbstätig' : 'Nicht erwerbst.'})</span>
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td className="py-2 font-bold">Kontrolle</td>
