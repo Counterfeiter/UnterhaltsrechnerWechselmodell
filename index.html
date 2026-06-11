@@ -38,6 +38,158 @@
         const { useState, useMemo, useRef, useEffect } = React;
 
         // ==========================================
+        // MODULE: DICTIONARY (i18n & Single Source)
+        // ==========================================
+        const TEXTS = {
+            app: {
+                title: "Unterhaltsrechner",
+                subtitle: "Berechnung des paritätischen Wechselmodells.",
+                printBtn: "Drucken / PDF",
+                shareBtn: "Link kopieren",
+                toastCopied: "Link in Zwischenablage kopiert!",
+                toastError: "Fehler beim Erstellen des Links.",
+                toastImported: "CSV erfolgreich importiert!",
+                dropzoneTitle: "CSV Profil hier ablegen",
+                dropzoneSub: "Die Werte werden sofort importiert."
+            },
+            settings: {
+                title: "Basis",
+                year: "Berechnungsjahr",
+                kgReceiver: "Kindergeldempfänger",
+                spousalSupport: "Mit Ehegattenunterhalt rechnen",
+                numChildren: "Anzahl Kinder",
+                mother: "Mutter",
+                father: "Vater"
+            },
+            inputs: {
+                fatherTitle: "Eingaben Vater",
+                motherTitle: "Eingaben Mutter",
+                employed: "Erwerbstätig",
+                netIncome: "Nettoeinkommen",
+                ofWhichEmployment: "Davon aus Erwerb",
+                expenses: "Berufsaufwand",
+                debts: "Schulden / Belastung",
+                flatRate: "Auto",
+                warningExpenses: "⚠ Übersteigt die Pauschale. Muss detailliert nachgewiesen werden."
+            },
+            children: {
+                title: "Angaben Kinder",
+                kg: "Kindergeld:",
+                sbAngemessen: "Angem. Selbstbehalt:",
+                sbNotwendig: "Notw. Selbstbehalt (V/M):",
+                childPrefix: "Kind",
+                ageGroup: "Altersstufe",
+                ages: ["0 bis 5 Jahre", "6 bis 11 Jahre", "12 bis 17 Jahre", "ab 18 Jahre"],
+                extraNeedFather: "Mehrbedarf des Vaters",
+                extraNeedMother: "Mehrbedarf der Mutter"
+            },
+            results: {
+                step1Title: "1. Bereinigtes Einkommen",
+                step1Father: "Vater",
+                step1Mother: "Mutter",
+                step1DtBase: "Einstufung DT (Isoliert)",
+
+                step2Title: "2. Kindesunterhalt (Haftung & Ausgleich)",
+                step2Desc: "Berechnung der theoretischen Haftung, Spitzabrechnung des Mehrbedarfs und finale Verrechnung im Wechselmodell.",
+
+                step3TitleHasKids: "3. Partnerunterhalt (Ehegattenunterhalt)",
+                step3TitleNoKids: "2. Partnerunterhalt (Ehegattenunterhalt)",
+
+                step4TitleHasKidsSpousal: "4. Endkontrolle (Leistungsfähigkeit gesamt)",
+                step4TitleOthers: "3. Endkontrolle (Leistungsfähigkeit gesamt)",
+                step4Desc: "Finale Kontrolle, ob das Existenzminimum nach Abzug aller Unterhaltspflichten für beide Parteien gewahrt bleibt."
+            },
+            calc: {
+                // Table Headers
+                commonNeedTable: "Gemeinsamer Bedarf",
+                dtGrpPrefix: "(DT Gruppe ",
+                posFather: "Position Vater",
+                posMother: "Position Mutter",
+
+                // Need calculation
+                includedExtraNeed: "Darin enthaltener Mehrbedarf (Summe V+M)",
+                totalNeed: "Gesamtbedarf (inkl. ges. Mehrbedarf, abzgl. KG)",
+
+                // Liability calculation
+                theoQuota: "Theoretische Haftungsquote",
+                isolatedMax: "Isolierter Maximalbedarf",
+                capIsolated: "Abzug durch isolierten Bedarf",
+                capCapacity: "Kappung mangels Leistungsfähigkeit (Notw. SB)",
+                subLiability: "Übernommene Ersatzhaftung",
+                subLiabilityForFather: "Übernommene Ersatzhaftung (für Vater)",
+                subLiabilityForMother: "Übernommene Ersatzhaftung (für Mutter)",
+                totalLiability: "Gesamte Haftungslast",
+                ownDirectPayments: "Abzüglich eigenem Mehrbedarf",
+                uncoveredRest: "Restpflicht",
+
+                // Offsetting
+                offsetExplanation: "Verrechnung & Ausgleichszahlung im Wechselmodell",
+                offsetFormula: "Formel: (Restpflicht Vater - Restpflicht Mutter +/- volles Kindergeld) / 2",
+                kgReceiverNote: "Der Kindergeldempfänger wird berücksichtigt.",
+
+                // Spousal
+                spousalBase: "Einkommen abzgl. prägendem Kindesunterhalt (Vater / Mutter)",
+                spousalBonus: "Abzug Erwerbstätigenbonus 10% (Vater / Mutter)",
+                spousalRelevant: "Unterhaltsrelevantes Einkommen (Vater / Mutter)",
+
+                // Limits
+                restIncome: "Resteinkommen",
+                limit: "Individuelle Selbstbehalt",
+                limitNoteSpousalV: "Als Zahler von Ehegattenunterhalt",
+                limitNoteChildV: "Als reiner Kindesunterhaltszahler",
+                limitNoteSpousalM: "Als Zahlerin von Ehegattenunterhalt",
+                limitNoteChildM: "Als reine Kindesunterhaltszahlerin",
+                covered: "Gedeckt",
+                deficit: "Mangelfall"
+            },
+            summary: {
+                title: "Gesamtergebnis",
+                childSupport: "Ausgleichszahlung Kindesunterhalt",
+                spousalSupport: "Ehegattenunterhalt",
+                finalAmount: "Endgültiger Zahlbetrag",
+                noPayment: "Keine Ausgleichszahlung",
+                vPaysM: "Vater zahlt an Mutter",
+                mPaysV: "Mutter zahlt an Vater"
+            },
+            print: {
+                mainTitle: "Unterhaltsberechnung",
+                subTitle: "Paritätisches Wechselmodell",
+                sec1: "I. Ermittlung des bereinigten Nettoeinkommens",
+                sec1Total: "Nettoeinkommen gesamt",
+                sec1Exp: "Abzüglich Berufsaufwand",
+                sec1Debt: "Abzüglich Schulden / Sonstiges",
+                sec1Net: "Bereinigtes Nettoeinkommen",
+
+                sec2: "II. Berechnung Kindesunterhalt im Wechselmodell",
+                sec2Need: "1. Bedarf des Kindes",
+                sec2TabNeed: "Tabellenbedarf",
+                sec2ExtraNeed: "+ Mehrbedarf (Summe Vater & Mutter)",
+                sec2Kg: "Anteiliges Kindergeld (Anrechnung)",
+                sec2RestNeed: "Restlicher gemeinsamer Bedarf",
+                sec2Liab: "2. Leistungsfähigkeit und finale Haftungslast",
+                sec2LiabDesc: "Aufteilung des Bedarfs, Kappungsgrenzen und Abzug bereits geleisteter Direktzahlungen (Mehrbedarf).",
+                sec2Phase: "Phase",
+                sec2Offset: "3. Ausgleichszahlung im Wechselmodell",
+
+                sec3: "Berechnung Ehegattenunterhalt",
+                sec3Income: "1. Unterhaltsrelevantes Einkommen",
+                sec3MinusChild: "Prägender Kindesunterhalt",
+                sec3Subtotal: "Zwischensumme",
+                sec3Bonus: "Erwerbstätigenbonus (10 % des Erwerbseinkommens)",
+                sec3Half: "2. Halbteilungsgrundsatz (Bedarfsermittlung)",
+                sec3SumInc: "Summe der unterhaltsrelevanten Einkommen",
+                sec3HalfInc: "Davon die Hälfte (Bedarf je Ehegatte)",
+                sec3MinusOther: "Abzüglich anrechenbares Einkommen",
+
+                sec4: "Endkontrolle der Leistungsfähigkeit",
+                sec4RestInc: "Verbleibendes Einkommen nach Unterhalt",
+                sec4Limit: "Individuelle Haltelinie (Selbstbehalt)",
+                sec4Check: "Kontrolle",
+                sec5: "Gesamtergebnis"
+            }
+        };
+
+        // ==========================================
         // MODULE: DATA & CONSTANTS
         // ==========================================
         const UNTERHALTS_DATEN = {
@@ -69,22 +221,14 @@
             },
             "2026": {
                 kindergeld: 259.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
-                // Official values for 2026 based on DT_2026.pdf
                 dtGroups: [
-                    { min: 0, max: 2100, vals: [486, 558, 653, 698] },
-                    { min: 2101, max: 2500, vals: [511, 586, 686, 733] },
-                    { min: 2501, max: 2900, vals: [535, 614, 719, 768] },
-                    { min: 2901, max: 3300, vals: [559, 642, 751, 803] },
-                    { min: 3301, max: 3700, vals: [584, 670, 784, 838] },
-                    { min: 3701, max: 4100, vals: [623, 715, 836, 894] },
-                    { min: 4101, max: 4500, vals: [661, 759, 889, 950] },
-                    { min: 4501, max: 4900, vals: [700, 804, 941, 1006] },
-                    { min: 4901, max: 5300, vals: [739, 849, 993, 1061] },
-                    { min: 5301, max: 5700, vals: [778, 893, 1045, 1117] },
-                    { min: 5701, max: 6400, vals: [817, 938, 1098, 1173] },
-                    { min: 6401, max: 7200, vals: [856, 983, 1150, 1229] },
-                    { min: 7201, max: 8000, vals: [895, 1027, 1202, 1285] },
-                    { min: 8001, max: 9700, vals: [934, 1072, 1254, 1341] },
+                    { min: 0, max: 2100, vals: [486, 558, 653, 698] }, { min: 2101, max: 2500, vals: [511, 586, 686, 733] },
+                    { min: 2501, max: 2900, vals: [535, 614, 719, 768] }, { min: 2901, max: 3300, vals: [559, 642, 751, 803] },
+                    { min: 3301, max: 3700, vals: [584, 670, 784, 838] }, { min: 3701, max: 4100, vals: [623, 715, 836, 894] },
+                    { min: 4101, max: 4500, vals: [661, 759, 889, 950] }, { min: 4501, max: 4900, vals: [700, 804, 941, 1006] },
+                    { min: 4901, max: 5300, vals: [739, 849, 993, 1061] }, { min: 5301, max: 5700, vals: [778, 893, 1045, 1117] },
+                    { min: 5701, max: 6400, vals: [817, 938, 1098, 1173] }, { min: 6401, max: 7200, vals: [856, 983, 1150, 1229] },
+                    { min: 7201, max: 8000, vals: [895, 1027, 1202, 1285] }, { min: 8001, max: 9700, vals: [934, 1072, 1254, 1341] },
                     { min: 9701, max: 99999, vals: [972, 1116, 1306, 1396] }
                 ]
             }
@@ -102,12 +246,57 @@
             return parseFloat(s) || 0;
         };
 
+        // Helper: Validate number format strictly to prevent structural errors
+        const isValidInput = (val) => {
+            if (!val) return true;
+            const s = String(val).trim();
+
+            // 1. Check for valid characters (only digits, dots, and commas)
+            if (!/^[\d.,]*$/.test(s)) return false;
+
+            // 2. Prevent consecutive formatting characters (e.g., "...", ",,", ".,")
+            if (/[.,]{2}/.test(s)) return false;
+
+            // 3. Allow maximum one comma (used as decimal separator)
+            const parts = s.split(',');
+            if (parts.length > 2) return false;
+
+            // 4. If a comma exists, dots are only allowed in the integer part
+            const integerPart = parts[0];
+            if (parts.length > 1 && parts[1].includes('.')) return false;
+
+            // 5. Strict block validation for thousands separators
+            if (integerPart.includes('.')) {
+                const blocks = integerPart.split('.');
+
+                // First block must have 1 to 3 digits
+                if (blocks[0].length === 0 || blocks[0].length > 3) return false;
+
+                // Check all subsequent blocks
+                for (let i = 1; i < blocks.length; i++) {
+                    const isLastBlock = (i === blocks.length - 1);
+                    const hasComma = parts.length > 1;
+
+                    // If typing is in progress (no comma yet, and we are at the last block), allow 0-3 digits
+                    if (isLastBlock && !hasComma) {
+                        if (blocks[i].length > 3) return false;
+                    } else {
+                        // Otherwise, the block MUST be exactly 3 digits
+                        if (blocks[i].length !== 3) return false;
+                    }
+                }
+            }
+
+            return true;
+        };
+
         // ==========================================
         // MODULE: CALCULATION ENGINE
         // ==========================================
         const UnterhaltsEngine = {
             round2: (num) => Math.round((num + Number.EPSILON) * 100) / 100,
 
+            // Determines the group in the Düsseldorfer Tabelle based on income and shifts
             getDtBase: (income, dtGroups, shift = 0) => {
                 let baseIndex = dtGroups.findIndex(g => income >= g.min && income <= g.max);
                 if (baseIndex === -1) baseIndex = dtGroups.length - 1;
@@ -126,7 +315,7 @@
                 const valKindergeld = data.kindergeld;
                 const sbAngemessen = data.sbAngemessen;
 
-                // Dynamic retention limits based on employment status
+                // Set dynamic self-retentions based on employment status
                 const sbNotwendigVater = vaterErwerbstaetig ? data.sbNotwendig : data.sbNotwendigNichtErwerb;
                 const sbNotwendigMutter = mutterErwerbstaetig ? data.sbNotwendig : data.sbNotwendigNichtErwerb;
                 const sbEhegatteVater = vaterErwerbstaetig ? data.sbEhegatte : data.sbEhegatteNichtErwerb;
@@ -134,8 +323,7 @@
 
                 const numKinder = kinderArray.length;
 
-                // 1. Calculate adjusted net incomes (enforcing min 0)
-                // If not employed, working income is considered 0 regardless of input.
+                // 1. Calculate adjusted net incomes (Bereinigtes Nettoeinkommen)
                 const vaterErwerbActive = vaterErwerbstaetig ? (mitEhegattenunterhalt ? Math.min(vaterDavonErwerb, vaterNetto) : vaterNetto) : 0;
                 const mutterErwerbActive = mutterErwerbstaetig ? (mitEhegattenunterhalt ? Math.min(mutterDavonErwerb, mutterNetto) : mutterNetto) : 0;
 
@@ -149,22 +337,19 @@
 
                 const summeBereinigt = this.round2(vaterBereinigt + mutterBereinigt);
 
-                // Dynamic Shift determination based on whether spousal support applies and who earns more
+                // Dynamic Shift calculation for base tables (Höhergruppierung)
                 let numDepVater = numKinder;
                 let numDepMutter = numKinder;
 
                 if (mitEhegattenunterhalt) {
-                    if (vaterBereinigt > mutterBereinigt) {
-                        numDepVater += 1;
-                    } else if (mutterBereinigt > vaterBereinigt) {
-                        numDepMutter += 1;
-                    }
+                    if (vaterBereinigt > mutterBereinigt) numDepVater += 1;
+                    else if (mutterBereinigt > vaterBereinigt) numDepMutter += 1;
                 }
 
                 const shiftVater = 2 - numDepVater;
                 const shiftMutter = 2 - numDepMutter;
 
-                // 2. Base table values
+                // 2. Base table values (DT Groups)
                 const dtGesamt = this.getDtBase(summeBereinigt, data.dtGroups, 0);
                 const dtVater = this.getDtBase(vaterBereinigt, data.dtGroups, shiftVater);
                 const dtMutter = this.getDtBase(mutterBereinigt, data.dtGroups, shiftMutter);
@@ -172,54 +357,114 @@
                 let bedarfGesamtBeide = 0;
                 let auswertungenKinder = [];
 
-                // 3. Needs per child
+                // 3. Evaluate total needs per child
                 kinderArray.forEach(k => {
                     const abzug = k.alter === 3 ? valKindergeld : valKindergeld / 2;
-                    const bedarf = this.round2(dtGesamt.vals[k.alter] + k.mehrbedarf - abzug);
+                    const gesamtMehrbedarf = k.mehrbedarfVater + k.mehrbedarfMutter;
+
+                    // Combined Need
+                    const bedarf = Math.max(0, this.round2(dtGesamt.vals[k.alter] + gesamtMehrbedarf - abzug));
                     bedarfGesamtBeide = this.round2(bedarfGesamtBeide + bedarf);
 
+                    // Isolated Maximum Need per parent (Residenzmodell limits)
+                    const maxVater = Math.max(0, this.round2(dtVater.vals[k.alter] + gesamtMehrbedarf - abzug));
+                    const maxMutter = Math.max(0, this.round2(dtMutter.vals[k.alter] + gesamtMehrbedarf - abzug));
+
                     auswertungenKinder.push({
-                        ...k, abzug, dtWertGesamt: dtGesamt.vals[k.alter], bedarfGesamt: bedarf,
-                        maxVater: this.round2(dtVater.vals[k.alter] + k.mehrbedarf - abzug),
-                        maxMutter: this.round2(dtMutter.vals[k.alter] + k.mehrbedarf - abzug)
+                        ...k,
+                        abzug,
+                        dtWertGesamt: dtGesamt.vals[k.alter],
+                        gesamtMehrbedarf,
+                        bedarfGesamt: bedarf,
+                        maxVater,
+                        maxMutter
                     });
                 });
 
-                const vaterVerfuegbar = this.round2(vaterBereinigt - sbAngemessen);
-                const mutterVerfuegbar = this.round2(mutterBereinigt - sbAngemessen);
+                // 4. Calculate distributions and caps (Strict 4-Phase Logic)
+                const vaterVerteilungsmasse = Math.max(0, this.round2(vaterBereinigt - sbAngemessen));
+                const mutterVerteilungsmasse = Math.max(0, this.round2(mutterBereinigt - sbAngemessen));
 
-                const isMutterMangelfall = mutterVerfuegbar < bedarfGesamtBeide;
-                const isVaterMangelfall = vaterVerfuegbar < bedarfGesamtBeide;
+                const vaterAbsolutVerfuegbar = Math.max(0, this.round2(vaterBereinigt - sbNotwendigVater));
+                const mutterAbsolutVerfuegbar = Math.max(0, this.round2(mutterBereinigt - sbNotwendigMutter));
 
-                // 4. Quotas and Liability
                 auswertungenKinder = auswertungenKinder.map(k => {
-                    const bedarfAndere = this.round2(bedarfGesamtBeide - k.bedarfGesamt);
+                    // Calculate proportional distribution mass per child (BGH FamRZ 2002, 815)
+                    // If fully capable: deduct other children's needs. If not: proportional share.
+                    let massVaterForK = 0;
+                    if (vaterVerteilungsmasse >= bedarfGesamtBeide) {
+                        const otherChildrenNeed = bedarfGesamtBeide - k.bedarfGesamt;
+                        massVaterForK = Math.max(0, vaterVerteilungsmasse - otherChildrenNeed);
+                    } else {
+                        massVaterForK = bedarfGesamtBeide > 0 ? (k.bedarfGesamt * vaterVerteilungsmasse / bedarfGesamtBeide) : 0;
+                    }
 
-                    const mutterVerfK = isMutterMangelfall && bedarfGesamtBeide > 0
-                        ? this.round2((k.bedarfGesamt / bedarfGesamtBeide) * Math.max(0, mutterVerfuegbar))
-                        : Math.max(0, this.round2(mutterVerfuegbar - bedarfAndere));
+                    let massMutterForK = 0;
+                    if (mutterVerteilungsmasse >= bedarfGesamtBeide) {
+                        const otherChildrenNeed = bedarfGesamtBeide - k.bedarfGesamt;
+                        massMutterForK = Math.max(0, mutterVerteilungsmasse - otherChildrenNeed);
+                    } else {
+                        massMutterForK = bedarfGesamtBeide > 0 ? (k.bedarfGesamt * mutterVerteilungsmasse / bedarfGesamtBeide) : 0;
+                    }
 
-                    const vaterVerfK = isVaterMangelfall && bedarfGesamtBeide > 0
-                        ? this.round2((k.bedarfGesamt / bedarfGesamtBeide) * Math.max(0, vaterVerfuegbar))
-                        : Math.max(0, this.round2(vaterVerfuegbar - bedarfAndere));
+                    const totalMassForK = massVaterForK + massMutterForK;
 
-                    const totalVerfK = this.round2(vaterVerfK + mutterVerfK);
+                    // Phase A: Theoretical Quota based on individual dynamic mass
+                    const theoQuoteVater = totalMassForK > 0 ? this.round2(k.bedarfGesamt * (massVaterForK / totalMassForK)) : 0;
+                    const theoQuoteMutter = totalMassForK > 0 ? this.round2(k.bedarfGesamt * (massMutterForK / totalMassForK)) : 0;
 
-                    const quoteVater = totalVerfK > 0 ? this.round2((k.bedarfGesamt * vaterVerfK) / totalVerfK) : 0;
-                    const quoteMutter = totalVerfK > 0 ? this.round2((k.bedarfGesamt * mutterVerfK) / totalVerfK) : 0;
+                    const anteilVaterAbsolut = bedarfGesamtBeide > 0 ? this.round2(vaterAbsolutVerfuegbar * (k.bedarfGesamt / bedarfGesamtBeide)) : 0;
+                    const anteilMutterAbsolut = bedarfGesamtBeide > 0 ? this.round2(mutterAbsolutVerfuegbar * (k.bedarfGesamt / bedarfGesamtBeide)) : 0;
 
-                    const quoteVaterPct = totalVerfK > 0 ? this.round2((vaterVerfK / totalVerfK) * 100) : 0;
-                    const quoteMutterPct = totalVerfK > 0 ? this.round2((mutterVerfK / totalVerfK) * 100) : 0;
+                    // Phase B: Capping by Isolated View (Isolierte Betrachtung)
+                    const capIsoliertVater = Math.min(theoQuoteVater, k.maxVater);
+                    const kappungIsoliertVater = this.round2(capIsoliertVater - theoQuoteVater);
 
-                    const haftungVater = Math.min(quoteVater, k.maxVater);
-                    const haftungMutter = Math.min(quoteMutter, k.maxMutter);
+                    const capIsoliertMutter = Math.min(theoQuoteMutter, k.maxMutter);
+                    const kappungIsoliertMutter = this.round2(capIsoliertMutter - theoQuoteMutter);
 
+                    // Phase C: Capping by Absolute Capability (Leistungsfähigkeit)
+                    const capLeistungVater = Math.min(capIsoliertVater, anteilVaterAbsolut);
+                    const kappungLeistungVater = this.round2(capLeistungVater - capIsoliertVater);
+
+                    const capLeistungMutter = Math.min(capIsoliertMutter, anteilMutterAbsolut);
+                    const kappungLeistungMutter = this.round2(capLeistungMutter - capIsoliertMutter);
+
+                    // Phase D: Substitute Liability (Ersatzhaftung)
+                    const shortfallVater = Math.abs(kappungLeistungVater);
+                    const shortfallMutter = Math.abs(kappungLeistungMutter);
+
+                    const restKapazitaetVater = Math.max(0, this.round2(Math.min(anteilVaterAbsolut, k.maxVater) - capLeistungVater));
+                    const restKapazitaetMutter = Math.max(0, this.round2(Math.min(anteilMutterAbsolut, k.maxMutter) - capLeistungMutter));
+
+                    const ersatzVater = Math.min(shortfallMutter, restKapazitaetVater);
+                    const ersatzMutter = Math.min(shortfallVater, restKapazitaetMutter);
+
+                    // Final total liability per parent
+                    const haftungVater = this.round2(capLeistungVater + ersatzVater);
+                    const haftungMutter = this.round2(capLeistungMutter + ersatzMutter);
+
+                    // Spitzabrechnung (Deducting direct payments for Mehrbedarf)
+                    const restpflichtVater = this.round2(haftungVater - k.mehrbedarfVater);
+                    const restpflichtMutter = this.round2(haftungMutter - k.mehrbedarfMutter);
+
+                    // Final Equalization Calculation
                     const kgVorzeichen = kgEmpfaenger === 'Vater' ? 1 : -1;
-                    const ausgleichRaw = this.round2((haftungVater - haftungMutter + (valKindergeld * kgVorzeichen)) / 2);
+                    const ausgleichRaw = this.round2((restpflichtVater - restpflichtMutter + (valKindergeld * kgVorzeichen)) / 2);
 
-                    return { ...k, vaterVerfK, mutterVerfK, quoteVater, quoteMutter, quoteVaterPct, quoteMutterPct, haftungVater, haftungMutter, ausgleichRaw };
+                    return {
+                        ...k,
+                        theoQuoteVater, theoQuoteMutter,
+                        kappungIsoliertVater, kappungIsoliertMutter,
+                        kappungLeistungVater, kappungLeistungMutter,
+                        ersatzVater, ersatzMutter,
+                        haftungVater, haftungMutter,
+                        restpflichtVater, restpflichtMutter,
+                        ausgleichRaw
+                    };
                 });
 
+                // Spousal support needs to be calculated based on the FULL liability (haftung)
                 const praegKindesunterhaltVater = this.round2(auswertungenKinder.reduce((sum, k) => sum + k.haftungVater, 0));
                 const praegKindesunterhaltMutter = this.round2(auswertungenKinder.reduce((sum, k) => sum + k.haftungMutter, 0));
                 const gesamtAusgleichRaw = this.round2(auswertungenKinder.reduce((sum, k) => sum + k.ausgleichRaw, 0));
@@ -280,29 +525,33 @@
             const [kgEmpfaenger, setKgEmpfaenger] = useState("Mutter");
             const [mitEhegattenunterhalt, setMitEhegattenunterhalt] = useState(true);
 
+            // Vater
             const [vaterErwerbstaetig, setVaterErwerbstaetig] = useState(true);
             const [vaterNetto, setVaterNetto] = useState("4000,00");
             const [vaterDavonErwerb, setVaterDavonErwerb] = useState("4000,00");
+            const [vaterPauschaleAktiv, setVaterPauschaleAktiv] = useState(true);
             const [vaterBerufsaufwand, setVaterBerufsaufwand] = useState("0,00");
             const [vaterSchulden, setVaterSchulden] = useState("0,00");
 
+            // Mutter
             const [mutterErwerbstaetig, setMutterErwerbstaetig] = useState(true);
             const [mutterNetto, setMutterNetto] = useState("2500,00");
             const [mutterDavonErwerb, setMutterDavonErwerb] = useState("2500,00");
+            const [mutterPauschaleAktiv, setMutterPauschaleAktiv] = useState(true);
             const [mutterBerufsaufwand, setMutterBerufsaufwand] = useState("0,00");
             const [mutterSchulden, setMutterSchulden] = useState("0,00");
 
             const [numKinder, setNumKinder] = useState(2);
             const [kinder, setKinder] = useState([
-                { id: 1, alter: 1, mehrbedarf: "0,00" },
-                { id: 2, alter: 1, mehrbedarf: "0,00" }
+                { id: 1, alter: 1, mehrbedarfVater: "0,00", mehrbedarfMutter: "0,00" },
+                { id: 2, alter: 1, mehrbedarfVater: "0,00", mehrbedarfMutter: "0,00" }
             ]);
 
             const [isDragging, setIsDragging] = useState(false);
             const [toastMessage, setToastMessage] = useState("");
             const fileInputRef = useRef(null);
 
-            // Decode URL Parameters on mount
+            // Decode URL parameters on mount
             useEffect(() => {
                 const params = new URLSearchParams(window.location.search);
                 const dataParam = params.get('data');
@@ -317,18 +566,27 @@
                         if (data.vaterErwerbstaetig !== undefined) setVaterErwerbstaetig(data.vaterErwerbstaetig);
                         if (data.vaterNetto !== undefined) setVaterNetto(data.vaterNetto);
                         if (data.vaterDavonErwerb !== undefined) setVaterDavonErwerb(data.vaterDavonErwerb);
+                        if (data.vaterPauschaleAktiv !== undefined) setVaterPauschaleAktiv(data.vaterPauschaleAktiv);
                         if (data.vaterBerufsaufwand !== undefined) setVaterBerufsaufwand(data.vaterBerufsaufwand);
                         if (data.vaterSchulden !== undefined) setVaterSchulden(data.vaterSchulden);
 
                         if (data.mutterErwerbstaetig !== undefined) setMutterErwerbstaetig(data.mutterErwerbstaetig);
                         if (data.mutterNetto !== undefined) setMutterNetto(data.mutterNetto);
                         if (data.mutterDavonErwerb !== undefined) setMutterDavonErwerb(data.mutterDavonErwerb);
+                        if (data.mutterPauschaleAktiv !== undefined) setMutterPauschaleAktiv(data.mutterPauschaleAktiv);
                         if (data.mutterBerufsaufwand !== undefined) setMutterBerufsaufwand(data.mutterBerufsaufwand);
                         if (data.mutterSchulden !== undefined) setMutterSchulden(data.mutterSchulden);
 
                         if (data.numKinder !== undefined) {
                             setNumKinder(data.numKinder);
-                            if (data.kinder) setKinder(data.kinder);
+                            if (data.kinder) {
+                                const updatedKinder = data.kinder.map(k => ({
+                                    ...k,
+                                    mehrbedarfVater: k.mehrbedarfVater !== undefined ? k.mehrbedarfVater : (k.mehrbedarf || "0,00"),
+                                    mehrbedarfMutter: k.mehrbedarfMutter || "0,00"
+                                }));
+                                setKinder(updatedKinder);
+                            }
                         }
                     } catch (e) {
                         console.error("Could not parse link data", e);
@@ -344,8 +602,8 @@
             const handleShareLink = () => {
                 const stateToSave = {
                     selectedJahr, kgEmpfaenger, mitEhegattenunterhalt,
-                    vaterErwerbstaetig, vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden,
-                    mutterErwerbstaetig, mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden,
+                    vaterErwerbstaetig, vaterNetto, vaterDavonErwerb, vaterPauschaleAktiv, vaterBerufsaufwand, vaterSchulden,
+                    mutterErwerbstaetig, mutterNetto, mutterDavonErwerb, mutterPauschaleAktiv, mutterBerufsaufwand, mutterSchulden,
                     numKinder, kinder
                 };
                 try {
@@ -354,7 +612,6 @@
                     const url = new URL(window.location.href);
                     url.searchParams.set('data', encoded);
 
-                    // Fallback for clipboard copy inside iFrames
                     const textArea = document.createElement("textarea");
                     textArea.value = url.toString();
                     textArea.style.position = "fixed";
@@ -365,9 +622,9 @@
                     document.execCommand('copy');
                     document.body.removeChild(textArea);
 
-                    showToast("Link in Zwischenablage kopiert!");
+                    showToast(TEXTS.app.toastCopied);
                 } catch (err) {
-                    showToast("Fehler beim Erstellen des Links.");
+                    showToast(TEXTS.app.toastError);
                 }
             };
 
@@ -378,7 +635,7 @@
                     const newArray = [...prev];
                     if (count > newArray.length) {
                         for (let i = newArray.length; i < count; i++) {
-                            newArray.push({ id: i + 1, alter: 1, mehrbedarf: "0,00" });
+                            newArray.push({ id: i + 1, alter: 1, mehrbedarfVater: "0,00", mehrbedarfMutter: "0,00" });
                         }
                     } else if (count < newArray.length) {
                         newArray.splice(count);
@@ -393,7 +650,6 @@
                 setKinder(newKinder);
             };
 
-            // CSV Export
             const handleExport = () => {
                 let csv = "Parameter;Wert\n";
                 csv += `selectedJahr;${selectedJahr}\n`;
@@ -403,19 +659,22 @@
                 csv += `vaterErwerbstaetig;${vaterErwerbstaetig ? 'Ja' : 'Nein'}\n`;
                 csv += `vaterNetto;${vaterNetto}\n`;
                 csv += `vaterDavonErwerb;${vaterDavonErwerb}\n`;
+                csv += `vaterPauschaleAktiv;${vaterPauschaleAktiv ? 'Ja' : 'Nein'}\n`;
                 csv += `vaterBerufsaufwand;${vaterBerufsaufwand}\n`;
                 csv += `vaterSchulden;${vaterSchulden}\n`;
 
                 csv += `mutterErwerbstaetig;${mutterErwerbstaetig ? 'Ja' : 'Nein'}\n`;
                 csv += `mutterNetto;${mutterNetto}\n`;
                 csv += `mutterDavonErwerb;${mutterDavonErwerb}\n`;
+                csv += `mutterPauschaleAktiv;${mutterPauschaleAktiv ? 'Ja' : 'Nein'}\n`;
                 csv += `mutterBerufsaufwand;${mutterBerufsaufwand}\n`;
                 csv += `mutterSchulden;${mutterSchulden}\n`;
 
                 csv += `numKinder;${numKinder}\n`;
                 kinder.forEach((k, idx) => {
                     csv += `kind_${idx}_alter;${k.alter}\n`;
-                    csv += `kind_${idx}_mehrbedarf;${k.mehrbedarf}\n`;
+                    csv += `kind_${idx}_mehrbedarfVater;${k.mehrbedarfVater}\n`;
+                    csv += `kind_${idx}_mehrbedarfMutter;${k.mehrbedarfMutter}\n`;
                 });
 
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -426,7 +685,6 @@
                 link.click();
             };
 
-            // CSV Import Logic
             const processCSV = (file) => {
                 const reader = new FileReader();
                 reader.onload = (e) => {
@@ -440,19 +698,19 @@
 
                     if (data.selectedJahr) setSelectedJahr(data.selectedJahr);
                     if (data.kgEmpfaenger) setKgEmpfaenger(data.kgEmpfaenger);
-                    if (data.mitEhegattenunterhalt !== undefined) {
-                        setMitEhegattenunterhalt(data.mitEhegattenunterhalt === 'Ja' || data.mitEhegattenunterhalt === 'true');
-                    }
+                    if (data.mitEhegattenunterhalt !== undefined) setMitEhegattenunterhalt(data.mitEhegattenunterhalt === 'Ja' || data.mitEhegattenunterhalt === 'true');
 
                     if (data.vaterErwerbstaetig !== undefined) setVaterErwerbstaetig(data.vaterErwerbstaetig === 'Ja' || data.vaterErwerbstaetig === 'true');
                     if (data.vaterNetto !== undefined) setVaterNetto(data.vaterNetto);
                     if (data.vaterDavonErwerb !== undefined) setVaterDavonErwerb(data.vaterDavonErwerb);
+                    if (data.vaterPauschaleAktiv !== undefined) setVaterPauschaleAktiv(data.vaterPauschaleAktiv === 'Ja' || data.vaterPauschaleAktiv === 'true');
                     if (data.vaterBerufsaufwand !== undefined) setVaterBerufsaufwand(data.vaterBerufsaufwand);
                     if (data.vaterSchulden !== undefined) setVaterSchulden(data.vaterSchulden);
 
                     if (data.mutterErwerbstaetig !== undefined) setMutterErwerbstaetig(data.mutterErwerbstaetig === 'Ja' || data.mutterErwerbstaetig === 'true');
                     if (data.mutterNetto !== undefined) setMutterNetto(data.mutterNetto);
                     if (data.mutterDavonErwerb !== undefined) setMutterDavonErwerb(data.mutterDavonErwerb);
+                    if (data.mutterPauschaleAktiv !== undefined) setMutterPauschaleAktiv(data.mutterPauschaleAktiv === 'Ja' || data.mutterPauschaleAktiv === 'true');
                     if (data.mutterBerufsaufwand !== undefined) setMutterBerufsaufwand(data.mutterBerufsaufwand);
                     if (data.mutterSchulden !== undefined) setMutterSchulden(data.mutterSchulden);
 
@@ -461,94 +719,82 @@
                         setNumKinder(nK);
                         const kArray = [];
                         for (let i = 0; i < nK; i++) {
+                            const fallbackVater = data[`kind_${i}_mehrbedarf`] || "0,00";
                             kArray.push({
                                 id: i + 1,
                                 alter: data[`kind_${i}_alter`] || 1,
-                                mehrbedarf: data[`kind_${i}_mehrbedarf`] || "0,00"
+                                mehrbedarfVater: data[`kind_${i}_mehrbedarfVater`] !== undefined ? data[`kind_${i}_mehrbedarfVater`] : fallbackVater,
+                                mehrbedarfMutter: data[`kind_${i}_mehrbedarfMutter`] || "0,00"
                             });
                         }
                         setKinder(kArray);
                     }
-                    showToast("CSV erfolgreich importiert!");
+                    showToast(TEXTS.app.toastImported);
                 };
                 reader.readAsText(file);
             };
 
-            const handleImport = (e) => {
-                if (e.target.files && e.target.files[0]) processCSV(e.target.files[0]);
-            };
-
+            const handleImport = (e) => { if (e.target.files && e.target.files[0]) processCSV(e.target.files[0]); };
             const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
             const handleDragLeave = (e) => { e.preventDefault(); setIsDragging(false); };
-            const handleDrop = (e) => {
-                e.preventDefault(); setIsDragging(false);
-                if (e.dataTransfer.files && e.dataTransfer.files[0]) processCSV(e.dataTransfer.files[0]);
-            };
+            const handleDrop = (e) => { e.preventDefault(); setIsDragging(false); if (e.dataTransfer.files && e.dataTransfer.files[0]) processCSV(e.dataTransfer.files[0]); };
 
-            // Parse raw inputs for UI validation flags
+            // Input parsing & validation
             const vNettoVal = parseNum(vaterNetto);
             const vErwerbValRaw = vaterErwerbstaetig ? parseNum(vaterDavonErwerb) : 0;
-            const vAufwandVal = parseNum(vaterBerufsaufwand);
+            const vErwerbVal = vaterErwerbstaetig ? Math.min(vNettoVal, Math.max(0, mitEhegattenunterhalt ? vErwerbValRaw : vNettoVal)) : 0;
+            const calculatedVaterPauschale = Math.min(150, Math.round((vErwerbVal * 0.05) * 100) / 100);
+            const vAufwandVal = vaterPauschaleAktiv ? calculatedVaterPauschale : parseNum(vaterBerufsaufwand);
             const vSchuldenVal = parseNum(vaterSchulden);
 
             const mNettoVal = parseNum(mutterNetto);
             const mErwerbValRaw = mutterErwerbstaetig ? parseNum(mutterDavonErwerb) : 0;
-            const mAufwandVal = parseNum(mutterBerufsaufwand);
+            const mErwerbVal = mutterErwerbstaetig ? Math.min(mNettoVal, Math.max(0, mitEhegattenunterhalt ? mErwerbValRaw : mNettoVal)) : 0;
+            const calculatedMutterPauschale = Math.min(150, Math.round((mErwerbVal * 0.05) * 100) / 100);
+            const mAufwandVal = mutterPauschaleAktiv ? calculatedMutterPauschale : parseNum(mutterBerufsaufwand);
             const mSchuldenVal = parseNum(mutterSchulden);
 
-            // Validation flags for Father
-            const vNegativeInput = vNettoVal < 0 || parseNum(vaterDavonErwerb) < 0 || vAufwandVal < 0 || vSchuldenVal < 0;
-            const vErwerbCapped = vaterErwerbstaetig && mitEhegattenunterhalt && (vErwerbValRaw > vNettoVal);
-            const vErwerbVal = vaterErwerbstaetig ? Math.min(vNettoVal, Math.max(0, mitEhegattenunterhalt ? vErwerbValRaw : vNettoVal)) : 0;
-            const showVaterAufwandWarning = vaterErwerbstaetig && vAufwandVal > Math.min(150, vErwerbVal * 0.05);
-            const vAbzuegeHigh = (vAufwandVal + vSchuldenVal) > vNettoVal;
+            const showVaterAufwandWarning = !vaterPauschaleAktiv && vaterErwerbstaetig && vAufwandVal > calculatedVaterPauschale;
+            const showMutterAufwandWarning = !mutterPauschaleAktiv && mutterErwerbstaetig && mAufwandVal > calculatedMutterPauschale;
 
-            // Validation flags for Mother
-            const mNegativeInput = mNettoVal < 0 || parseNum(mutterDavonErwerb) < 0 || mAufwandVal < 0 || mSchuldenVal < 0;
-            const mErwerbCapped = mutterErwerbstaetig && mitEhegattenunterhalt && (mErwerbValRaw > mNettoVal);
-            const mErwerbVal = mutterErwerbstaetig ? Math.min(mNettoVal, Math.max(0, mitEhegattenunterhalt ? mErwerbValRaw : mNettoVal)) : 0;
-            const showMutterAufwandWarning = mutterErwerbstaetig && mAufwandVal > Math.min(150, mErwerbVal * 0.05);
-            const mAbzuegeHigh = (mAufwandVal + mSchuldenVal) > mNettoVal;
+            // Execute engine calculations
 
-            // Validation for Children
-            const anyKinderNegative = kinder.some(k => parseNum(k.mehrbedarf) < 0);
+            // Check all text inputs for invalid characters (letters, etc.)
+            const hasInputError = ![
+                vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden,
+                mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden,
+                ...kinder.flatMap(k => [k.mehrbedarfVater, k.mehrbedarfMutter])
+            ].every(isValidInput);
 
-            // Core calculation execution
             const calc = useMemo(() => {
                 const mappedKinder = kinder.map(k => ({
-                    id: k.id, alter: parseInt(k.alter), mehrbedarf: Math.max(0, parseNum(k.mehrbedarf))
+                    id: k.id,
+                    alter: parseInt(k.alter),
+                    mehrbedarfVater: Math.max(0, parseNum(k.mehrbedarfVater)),
+                    mehrbedarfMutter: Math.max(0, parseNum(k.mehrbedarfMutter))
                 }));
-
                 const inputs = {
                     jahr: selectedJahr,
                     vaterErwerbstaetig, vaterNetto: Math.max(0, vNettoVal), vaterDavonErwerb: Math.max(0, vErwerbVal), vaterBerufsaufwand: Math.max(0, vAufwandVal), vaterSchulden: Math.max(0, vSchuldenVal),
                     mutterErwerbstaetig, mutterNetto: Math.max(0, mNettoVal), mutterDavonErwerb: Math.max(0, mErwerbVal), mutterBerufsaufwand: Math.max(0, mAufwandVal), mutterSchulden: Math.max(0, mSchuldenVal),
-                    kinderArray: mappedKinder,
-                    kgEmpfaenger, mitEhegattenunterhalt
+                    kinderArray: mappedKinder, kgEmpfaenger, mitEhegattenunterhalt
                 };
-
                 return UnterhaltsEngine.berechneWechselmodell(inputs);
-            }, [
-                selectedJahr,
-                vaterErwerbstaetig, vNettoVal, vErwerbVal, vAufwandVal, vSchuldenVal,
-                mutterErwerbstaetig, mNettoVal, mErwerbVal, mAufwandVal, mSchuldenVal,
-                kinder, kgEmpfaenger, mitEhegattenunterhalt
-            ]);
+            }, [selectedJahr, vaterErwerbstaetig, vNettoVal, vErwerbVal, vAufwandVal, vSchuldenVal, mutterErwerbstaetig, mNettoVal, mErwerbVal, mAufwandVal, mSchuldenVal, kinder, kgEmpfaenger, mitEhegattenunterhalt]);
 
-            // Formatter helpers
             const fmt = (num) => Number(num).toFixed(2).replace('.', ',') + ' €';
             const fmtAbs = (num) => Number(Math.abs(num)).toFixed(2).replace('.', ',') + ' €';
 
             const getDirectionText = (val) => {
-                if (val > 0) return "Vater zahlt an Mutter";
-                if (val < 0) return "Mutter zahlt an Vater";
-                return "Keine Zahlung";
+                if (val > 0) return TEXTS.summary.vPaysM;
+                if (val < 0) return TEXTS.summary.mPaysV;
+                return TEXTS.summary.noPayment;
             };
 
             const getDirectionColor = (val) => {
-                if (val > 0) return "text-blue-200 print:text-slate-800";
-                if (val < 0) return "text-pink-300 print:text-slate-800";
-                return "text-slate-400 print:text-slate-800";
+                if (val > 0) return "text-blue-700";
+                if (val < 0) return "text-pink-700";
+                return "text-slate-500";
             };
 
             const getLeistungColor = (rest, min) => rest >= min ? "text-green-600" : "text-red-600 font-bold";
@@ -558,53 +804,51 @@
             const limitVater = isVaterZahltEU ? calc.meta.sbEhegatteVater : calc.meta.sbNotwendigVater;
             const limitMutter = isMutterZahltEU ? calc.meta.sbEhegatteMutter : calc.meta.sbNotwendigMutter;
 
-            const altersstufen = ["0-5 Jahre", "6-11 Jahre", "12-17 Jahre", "ab 18 Jahre"];
+            // Check if any child triggered a Kappung or Ersatzhaftung
+            const hasKappungIsoliertVater = calc.auswertungenKinder.some(k => k.kappungIsoliertVater < 0);
+            const hasKappungLeistungVater = calc.auswertungenKinder.some(k => k.kappungLeistungVater < 0);
+            const hasErsatzVater = calc.auswertungenKinder.some(k => k.ersatzVater > 0);
+            const hasMehrbedarfVater = calc.auswertungenKinder.some(k => k.mehrbedarfVater > 0);
+
+            const hasKappungIsoliertMutter = calc.auswertungenKinder.some(k => k.kappungIsoliertMutter < 0);
+            const hasKappungLeistungMutter = calc.auswertungenKinder.some(k => k.kappungLeistungMutter < 0);
+            const hasErsatzMutter = calc.auswertungenKinder.some(k => k.ersatzMutter > 0);
+            const hasMehrbedarfMutter = calc.auswertungenKinder.some(k => k.mehrbedarfMutter > 0);
 
             return (
-                <div
-                    className={`min-h-screen relative transition-colors duration-200 ${isDragging ? 'bg-blue-50' : 'bg-slate-50'}`}
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
-                >
+                <div className={`min-h-screen relative transition-colors duration-200 ${isDragging ? 'bg-blue-50' : 'bg-slate-50'}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
                     {/* ========================================================= */}
                     {/* WEB UI                                                    */}
                     {/* ========================================================= */}
-                    <div className="print:hidden p-4 md:p-8 pb-20">
-                        {toastMessage && (
-                            <div className="fixed top-4 right-4 z-50 bg-slate-800 text-white px-4 py-2 rounded shadow-lg">
-                                {toastMessage}
-                            </div>
-                        )}
+                    <div className="print:hidden p-4 md:p-8 pb-20 font-sans text-slate-800">
+                        {toastMessage && <div className="fixed top-4 right-4 z-50 bg-slate-800 text-white px-4 py-2 rounded shadow-lg">{toastMessage}</div>}
 
                         {isDragging && (
-                            <div className="absolute inset-0 z-50 flex items-center justify-center bg-blue-500/10 border-4 border-blue-500 border-dashed rounded-xl m-4 pointer-events-none">
-                                <div className="bg-white p-8 rounded-xl shadow-2xl text-center transform scale-110 transition-transform">
+                            <div className="absolute inset-0 z-50 flex items-center justify-center bg-blue-500/10 border-4 border-blue-500 border-dashed rounded-lg m-4 pointer-events-none">
+                                <div className="bg-white p-8 rounded-lg shadow-2xl text-center transform scale-110 transition-transform">
                                     <span className="text-5xl block mb-4">📥</span>
-                                    <h2 className="text-2xl font-bold text-blue-800">CSV Profil hier ablegen</h2>
-                                    <p className="text-blue-600 mt-2">Die Werte werden sofort importiert.</p>
+                                    <h2 className="text-2xl font-bold text-blue-800">{TEXTS.app.dropzoneTitle}</h2>
+                                    <p className="text-blue-600 mt-2">{TEXTS.app.dropzoneSub}</p>
                                 </div>
                             </div>
                         )}
 
                         <div className="max-w-6xl mx-auto space-y-6">
 
-                            <header className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                            <header className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
                                 <div className="flex items-start justify-between flex-wrap gap-4">
                                     <div>
-                                        <h1 className="text-2xl font-bold text-slate-900 mb-2">Unterhaltsrechner</h1>
-                                        <p className="text-slate-600">
-                                            Berechnung des paritätischen Wechselmodells.
-                                        </p>
+                                        <h1 className="text-2xl font-bold text-slate-900 mb-2 uppercase tracking-wide">{TEXTS.app.title}</h1>
+                                        <p className="text-slate-500 text-sm">{TEXTS.app.subtitle}</p>
                                     </div>
                                     <div className="flex gap-2">
-                                        <button onClick={() => window.print()} title="Als PDF speichern / Drucken" className="flex items-center gap-1 px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 font-semibold text-sm">
+                                        <button onClick={() => window.print()} title="Als PDF speichern / Drucken" className="flex items-center gap-1 px-4 py-2 border border-slate-300 hover:bg-slate-50 rounded text-slate-700 font-semibold text-sm transition-colors">
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                                            Drucken
+                                            {TEXTS.app.printBtn}
                                         </button>
-                                        <button onClick={handleShareLink} title="Persönliche Daten Teilen" className="flex items-center gap-1 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-semibold text-sm">
+                                        <button onClick={handleShareLink} title="Persönliche Daten Teilen" className="flex items-center gap-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-semibold text-sm transition-colors">
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
-                                            Persönliche Daten Teilen
+                                            {TEXTS.app.shareBtn}
                                         </button>
                                     </div>
                                 </div>
@@ -614,179 +858,148 @@
                                 {/* INPUTS SECTION */}
                                 <div className="lg:col-span-1 space-y-6">
 
-                                    <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-slate-500">
-                                        <div className="flex justify-between items-center border-b pb-2 mb-4">
-                                            <h2 className="text-lg font-bold text-slate-700">Einstellungen</h2>
+                                    <div className="bg-white p-5 rounded-md shadow-sm border border-slate-200 border-t-4 border-t-slate-500">
+                                        <div className="flex justify-between items-center border-b border-slate-200 pb-2 mb-4">
+                                            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{TEXTS.settings.title}</h2>
                                             <div className="flex gap-2">
-                                                <button onClick={handleExport} title="Daten als CSV exportieren" className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-600">
-                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                                </button>
-                                                <button onClick={() => fileInputRef.current.click()} title="CSV importieren" className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded text-slate-600">
-                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                                                </button>
+                                                <button onClick={handleExport} className="p-1.5 hover:bg-slate-100 rounded text-slate-500 border border-slate-200"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg></button>
+                                                <button onClick={() => fileInputRef.current.click()} className="p-1.5 hover:bg-slate-100 rounded text-slate-500 border border-slate-200"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg></button>
                                                 <input type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleImport} />
                                             </div>
                                         </div>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className="block text-xs font-semibold text-slate-500 uppercase">Berechnungsjahr</label>
-                                                <select value={selectedJahr} onChange={e => setSelectedJahr(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded">
+                                                <label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.settings.year}</label>
+                                                <select value={selectedJahr} onChange={e => setSelectedJahr(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm">
                                                     <option value="2026">2026</option>
                                                     <option value="2025">2025</option>
                                                     <option value="2024">2024</option>
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="block text-xs font-semibold text-slate-500 uppercase">Kindergeldempfänger</label>
-                                                <select value={kgEmpfaenger} onChange={e => setKgEmpfaenger(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded">
-                                                    <option value="Mutter">Mutter</option>
-                                                    <option value="Vater">Vater</option>
+                                                <label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.settings.kgReceiver}</label>
+                                                <select value={kgEmpfaenger} onChange={e => setKgEmpfaenger(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm">
+                                                    <option value="Mutter">{TEXTS.settings.mother}</option>
+                                                    <option value="Vater">{TEXTS.settings.father}</option>
                                                 </select>
                                             </div>
-                                            <div className="pt-2 border-t border-slate-100">
+                                            <div className="pt-2 border-t border-slate-200">
                                                 <label className="flex items-center space-x-2 cursor-pointer mb-2">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={mitEhegattenunterhalt}
-                                                        onChange={(e) => setMitEhegattenunterhalt(e.target.checked)}
-                                                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                                                    />
-                                                    <span className="text-xs font-semibold text-slate-500 uppercase">Ehegattenunterhalt berechnen</span>
+                                                    <input type="checkbox" checked={mitEhegattenunterhalt} onChange={(e) => setMitEhegattenunterhalt(e.target.checked)} className="w-4 h-4 text-slate-800 bg-white border-slate-300 rounded-sm focus:ring-slate-800" />
+                                                    <span className="text-xs font-semibold text-slate-600 uppercase">{TEXTS.settings.spousalSupport}</span>
                                                 </label>
                                             </div>
-                                            <div className="pt-2 border-t border-slate-100">
-                                                <label className="block text-xs font-semibold text-slate-500 uppercase">Anzahl der Kinder</label>
-                                                <select value={numKinder} onChange={handleNumKinderChange} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded">
-                                                    {[0, 1, 2, 3, 4, 5].map(n => (
-                                                        <option key={n} value={n}>{n} {n === 1 ? 'Kind' : 'Kinder'}</option>
-                                                    ))}
+                                            <div className="pt-2 border-t border-slate-200">
+                                                <label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.settings.numChildren}</label>
+                                                <select value={numKinder} onChange={handleNumKinderChange} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm">
+                                                    {[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} {n === 1 ? 'Kind' : 'Kinder'}</option>)}
                                                 </select>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-500">
-                                        <div className="flex items-center justify-between border-b pb-2 mb-4">
-                                            <h2 className="text-lg font-bold text-blue-700">Eingaben Vater</h2>
+                                    <div className="bg-white p-5 rounded-md shadow-sm border border-slate-200 border-l-4 border-l-blue-500">
+                                        <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-4">
+                                            <h2 className="text-sm font-bold text-blue-800 uppercase tracking-wide">{TEXTS.inputs.fatherTitle}</h2>
                                             <label className="flex items-center space-x-1 cursor-pointer">
-                                                <input type="checkbox" checked={vaterErwerbstaetig} onChange={e => setVaterErwerbstaetig(e.target.checked)} className="w-3 h-3 text-blue-600 rounded focus:ring-blue-500" />
-                                                <span className="text-[10px] font-bold text-slate-500 uppercase">Erwerbstätig</span>
+                                                <input type="checkbox" checked={vaterErwerbstaetig} onChange={e => setVaterErwerbstaetig(e.target.checked)} className="w-3 h-3 text-blue-600 rounded-sm border-slate-300 focus:ring-blue-500" />
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase">{TEXTS.inputs.employed}</span>
                                             </label>
                                         </div>
-
-                                        {vNegativeInput && (
-                                            <div className="mb-4 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                                                ⚠ Eingaben dürfen nicht negativ sein. Minuswerte werden intern als 0 € berechnet.
-                                            </div>
-                                        )}
-
                                         <div className="space-y-3">
-                                            <div><label className="block text-xs font-semibold text-slate-500 uppercase">Nettoeinkommen</label><input type="text" inputMode="decimal" value={vaterNetto} onChange={e => setVaterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-blue-500 ${parseNum(vaterNetto) < 0 ? 'border-red-400' : ''}`} /></div>
-
+                                            <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.netIncome}</label><input type="text" inputMode="decimal" value={vaterNetto} onChange={e => setVaterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-blue-500 ${parseNum(vaterNetto) < 0 ? 'border-red-400' : ''}`} /></div>
                                             {mitEhegattenunterhalt && vaterErwerbstaetig && (
-                                                <div>
-                                                    <label className="block text-xs font-semibold text-slate-500 uppercase">Davon Erwerb</label>
-                                                    <input type="text" inputMode="decimal" value={vaterDavonErwerb} onChange={e => setVaterDavonErwerb(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-blue-500 ${vErwerbCapped || parseNum(vaterDavonErwerb) < 0 ? 'border-red-400' : ''}`} />
-                                                    {vErwerbCapped && (
-                                                        <p className="mt-1 text-xs text-red-600">⚠ Intern auf Nettoeinkommen gekappt.</p>
-                                                    )}
-                                                </div>
+                                                <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.ofWhichEmployment}</label><input type="text" inputMode="decimal" value={vaterDavonErwerb} onChange={e => setVaterDavonErwerb(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-blue-500" /></div>
                                             )}
-
                                             <div>
-                                                <label className="block text-xs font-semibold text-slate-500 uppercase">Berufsaufwand (Abzug)</label>
-                                                <input type="text" inputMode="decimal" value={vaterBerufsaufwand} onChange={e => setVaterBerufsaufwand(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-blue-500 ${parseNum(vaterBerufsaufwand) < 0 ? 'border-red-400' : ''}`} />
+                                                <div className="flex justify-between items-end mb-1">
+                                                    <label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.expenses}</label>
+                                                    <label className="flex items-center space-x-1 cursor-pointer">
+                                                        <input type="checkbox" checked={vaterPauschaleAktiv} onChange={e => setVaterPauschaleAktiv(e.target.checked)} className="w-3 h-3 text-blue-600 rounded-sm border-slate-300 focus:ring-blue-500" />
+                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">{TEXTS.inputs.flatRate}</span>
+                                                    </label>
+                                                </div>
+                                                <input
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    value={vaterPauschaleAktiv ? Number(calculatedVaterPauschale).toFixed(2).replace('.', ',') : vaterBerufsaufwand}
+                                                    onChange={e => { if (!vaterPauschaleAktiv) setVaterBerufsaufwand(e.target.value) }}
+                                                    disabled={vaterPauschaleAktiv}
+                                                    className={`w-full p-2 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-blue-500 ${vaterPauschaleAktiv ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50'}`}
+                                                />
                                                 {showVaterAufwandWarning && (
-                                                    <p className="mt-2 text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
-                                                        ⚠ Übersteigt die Pauschale (5 % bzw. max. 150 €). Muss vor Gericht detailliert nachgewiesen werden.
-                                                    </p>
+                                                    <p className="mt-1 text-[10px] text-amber-700 font-semibold">{TEXTS.inputs.warningExpenses}</p>
                                                 )}
                                             </div>
-                                            <div><label className="block text-xs font-semibold text-slate-500 uppercase">Schulden (Abzug)</label><input type="text" inputMode="decimal" value={vaterSchulden} onChange={e => setVaterSchulden(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-blue-500 ${parseNum(vaterSchulden) < 0 ? 'border-red-400' : ''}`} /></div>
-
-                                            {vAbzuegeHigh && (
-                                                <div className="mt-2 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                                                    ⚠ Abzüge übersteigen das Nettoeinkommen. Bereinigtes Einkommen wird auf 0 € gesetzt.
-                                                </div>
-                                            )}
+                                            <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.debts}</label><input type="text" inputMode="decimal" value={vaterSchulden} onChange={e => setVaterSchulden(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-blue-500" /></div>
                                         </div>
                                     </div>
 
-                                    <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-pink-500">
-                                        <div className="flex items-center justify-between border-b pb-2 mb-4">
-                                            <h2 className="text-lg font-bold text-pink-700">Eingaben Mutter</h2>
+                                    <div className="bg-white p-5 rounded-md shadow-sm border border-slate-200 border-l-4 border-l-pink-500">
+                                        <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-4">
+                                            <h2 className="text-sm font-bold text-pink-800 uppercase tracking-wide">{TEXTS.inputs.motherTitle}</h2>
                                             <label className="flex items-center space-x-1 cursor-pointer">
-                                                <input type="checkbox" checked={mutterErwerbstaetig} onChange={e => setMutterErwerbstaetig(e.target.checked)} className="w-3 h-3 text-pink-600 rounded focus:ring-pink-500" />
-                                                <span className="text-[10px] font-bold text-slate-500 uppercase">Erwerbstätig</span>
+                                                <input type="checkbox" checked={mutterErwerbstaetig} onChange={e => setMutterErwerbstaetig(e.target.checked)} className="w-3 h-3 text-pink-600 rounded-sm border-slate-300 focus:ring-pink-500" />
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase">{TEXTS.inputs.employed}</span>
                                             </label>
                                         </div>
-
-                                        {mNegativeInput && (
-                                            <div className="mb-4 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                                                ⚠ Eingaben dürfen nicht negativ sein. Minuswerte werden intern als 0 € berechnet.
-                                            </div>
-                                        )}
-
                                         <div className="space-y-3">
-                                            <div><label className="block text-xs font-semibold text-slate-500 uppercase">Nettoeinkommen</label><input type="text" inputMode="decimal" value={mutterNetto} onChange={e => setMutterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-pink-50 border rounded focus:ring-pink-500 ${parseNum(mutterNetto) < 0 ? 'border-red-400' : 'border-pink-200'}`} /></div>
-
+                                            <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.netIncome}</label><input type="text" inputMode="decimal" value={mutterNetto} onChange={e => setMutterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-pink-500 ${parseNum(mutterNetto) < 0 ? 'border-red-400' : ''}`} /></div>
                                             {mitEhegattenunterhalt && mutterErwerbstaetig && (
-                                                <div>
-                                                    <label className="block text-xs font-semibold text-slate-500 uppercase">Davon Erwerb</label>
-                                                    <input type="text" inputMode="decimal" value={mutterDavonErwerb} onChange={e => setMutterDavonErwerb(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-pink-500 ${mErwerbCapped || parseNum(mutterDavonErwerb) < 0 ? 'border-red-400' : ''}`} />
-                                                    {mErwerbCapped && (
-                                                        <p className="mt-1 text-xs text-red-600">⚠ Intern auf Nettoeinkommen gekappt.</p>
-                                                    )}
-                                                </div>
+                                                <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.ofWhichEmployment}</label><input type="text" inputMode="decimal" value={mutterDavonErwerb} onChange={e => setMutterDavonErwerb(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-pink-500" /></div>
                                             )}
-
                                             <div>
-                                                <label className="block text-xs font-semibold text-slate-500 uppercase">Berufsaufwand (Abzug)</label>
-                                                <input type="text" inputMode="decimal" value={mutterBerufsaufwand} onChange={e => setMutterBerufsaufwand(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-pink-500 ${parseNum(mutterBerufsaufwand) < 0 ? 'border-red-400' : ''}`} />
+                                                <div className="flex justify-between items-end mb-1">
+                                                    <label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.expenses}</label>
+                                                    <label className="flex items-center space-x-1 cursor-pointer">
+                                                        <input type="checkbox" checked={mutterPauschaleAktiv} onChange={e => setMutterPauschaleAktiv(e.target.checked)} className="w-3 h-3 text-pink-600 rounded-sm border-slate-300 focus:ring-pink-500" />
+                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">{TEXTS.inputs.flatRate}</span>
+                                                    </label>
+                                                </div>
+                                                <input
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    value={mutterPauschaleAktiv ? Number(calculatedMutterPauschale).toFixed(2).replace('.', ',') : mutterBerufsaufwand}
+                                                    onChange={e => { if (!mutterPauschaleAktiv) setMutterBerufsaufwand(e.target.value) }}
+                                                    disabled={mutterPauschaleAktiv}
+                                                    className={`w-full p-2 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-pink-500 ${mutterPauschaleAktiv ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50'}`}
+                                                />
                                                 {showMutterAufwandWarning && (
-                                                    <p className="mt-2 text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
-                                                        ⚠ Übersteigt die Pauschale (5 % bzw. max. 150 €). Muss vor Gericht detailliert nachgewiesen werden.
-                                                    </p>
+                                                    <p className="mt-1 text-[10px] text-amber-700 font-semibold">{TEXTS.inputs.warningExpenses}</p>
                                                 )}
                                             </div>
-                                            <div><label className="block text-xs font-semibold text-slate-500 uppercase">Schulden (Abzug)</label><input type="text" inputMode="decimal" value={mutterSchulden} onChange={e => setMutterSchulden(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-pink-500 ${parseNum(mutterSchulden) < 0 ? 'border-red-400' : ''}`} /></div>
-
-                                            {mAbzuegeHigh && (
-                                                <div className="mt-2 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                                                    ⚠ Abzüge übersteigen das Nettoeinkommen. Bereinigtes Einkommen wird auf 0 € gesetzt.
-                                                </div>
-                                            )}
+                                            <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.debts}</label><input type="text" inputMode="decimal" value={mutterSchulden} onChange={e => setMutterSchulden(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-pink-500" /></div>
                                         </div>
                                     </div>
 
                                     {numKinder > 0 && (
-                                        <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-green-500">
-                                            <h2 className="text-lg font-bold text-green-700 border-b pb-2 mb-4">Angaben Kinder</h2>
-
-                                            {anyKinderNegative && (
-                                                <div className="mb-4 p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
-                                                    ⚠ Eingaben dürfen nicht negativ sein. Minuswerte werden intern als 0 € berechnet.
-                                                </div>
-                                            )}
-
-                                            <div className="space-y-5">
-                                                <div className="p-3 bg-slate-100 rounded text-sm border border-slate-200 space-y-2">
-                                                    <div className="flex justify-between"><span>Kindergeld ({calc.meta.jahr}):</span> <strong className="text-slate-800">{fmt(calc.meta.kindergeld)}</strong></div>
-                                                    <div className="flex justify-between text-xs text-slate-600 border-t border-slate-200 pt-1"><span>Angem. Selbstbehalt:</span> <span className="font-mono">{fmt(calc.meta.sbAngemessen)}</span></div>
+                                        <div className="bg-white p-5 rounded-md shadow-sm border border-slate-200 border-l-4 border-l-green-500">
+                                            <h2 className="text-sm font-bold text-green-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-4">{TEXTS.children.title}</h2>
+                                            <div className="space-y-6">
+                                                <div className="p-3 bg-slate-50 rounded-sm text-xs border border-slate-200 space-y-1">
+                                                    <div className="flex justify-between"><span>{TEXTS.children.kg}</span> <strong className="text-slate-800">{fmt(calc.meta.kindergeld)}</strong></div>
+                                                    <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-200 mt-1"><span>{TEXTS.children.sbAngemessen}</span> <span className="font-mono">{fmt(calc.meta.sbAngemessen)}</span></div>
+                                                    <div className="flex justify-between text-slate-600"><span>{TEXTS.children.sbNotwendig}</span> <span className="font-mono">{fmt(calc.meta.sbNotwendigVater)} / {fmt(calc.meta.sbNotwendigMutter)}</span></div>
                                                 </div>
 
                                                 {kinder.map((kind, idx) => (
-                                                    <div key={kind.id} className="pt-3 border-t border-slate-100">
-                                                        <h3 className="font-semibold text-slate-700 mb-2">Kind {kind.id}</h3>
-                                                        <label className="block text-xs font-semibold text-slate-500 uppercase">Altersstufe</label>
-                                                        <select value={kind.alter} onChange={e => updateKind(idx, 'alter', e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border rounded focus:ring-green-500">
-                                                            <option value="0">0 bis 5 Jahre</option>
-                                                            <option value="1">6 bis 11 Jahre</option>
-                                                            <option value="2">12 bis 17 Jahre</option>
-                                                            <option value="3">ab 18 Jahre</option>
+                                                    <div key={kind.id} className="pt-3 border-t border-slate-200">
+                                                        <h3 className="font-semibold text-slate-700 mb-2 text-sm">{TEXTS.children.childPrefix} {kind.id}</h3>
+                                                        <label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.children.ageGroup}</label>
+                                                        <select value={kind.alter} onChange={e => updateKind(idx, 'alter', e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-green-500">
+                                                            {TEXTS.children.ages.map((age, i) => <option key={i} value={i}>{age}</option>)}
                                                         </select>
-                                                        <label className="block text-xs font-semibold text-slate-500 uppercase mt-3">Mehrbedarf (monatl.)</label>
-                                                        <input type="text" inputMode="decimal" value={kind.mehrbedarf} onChange={e => updateKind(idx, 'mehrbedarf', e.target.value)} className={`w-full mt-1 p-2 bg-green-50 border rounded focus:ring-green-500 ${parseNum(kind.mehrbedarf) < 0 ? 'border-red-400' : 'border-green-200'}`} />
+
+                                                        <div className="grid grid-cols-2 gap-3 mt-4">
+                                                            <div>
+                                                                <label className="block text-[10px] font-semibold text-blue-700 uppercase mb-1">{TEXTS.children.extraNeedFather}</label>
+                                                                <input type="text" inputMode="decimal" value={kind.mehrbedarfVater} onChange={e => updateKind(idx, 'mehrbedarfVater', e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 text-sm" />
+                                                            </div>
+                                                            <div>
+                                                                <label className="block text-[10px] font-semibold text-pink-700 uppercase mb-1">{TEXTS.children.extraNeedMother}</label>
+                                                                <input type="text" inputMode="decimal" value={kind.mehrbedarfMutter} onChange={e => updateKind(idx, 'mehrbedarfMutter', e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-sm focus:ring-1 focus:ring-pink-500 text-sm" />
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 ))}
                                             </div>
@@ -795,178 +1008,284 @@
                                 </div>
 
                                 {/* OUTPUTS SECTION */}
-                                <div className="lg:col-span-3 space-y-6">
+                                <div className="lg:col-span-3 relative">
 
-                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                                        <h3 className="text-xl font-bold text-slate-800 mb-4">1. Bereinigtes Einkommen</h3>
-                                        <div className="grid grid-cols-2 gap-4 text-sm">
-                                            <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
-                                                <p className="text-blue-800 font-semibold mb-1">Vater</p>
-                                                <p className="text-3xl font-bold text-blue-900">{fmt(calc.vaterBereinigt)}</p>
-                                                <p className="text-xs text-blue-600 mt-2">DT Isoliert: Grp {calc.dtVater.gruppe}</p>
-                                            </div>
-                                            <div className="bg-pink-50 p-4 rounded-lg border border-pink-100">
-                                                <p className="text-pink-800 font-semibold mb-1">Mutter</p>
-                                                <p className="text-3xl font-bold text-pink-900">{fmt(calc.mutterBereinigt)}</p>
-                                                <p className="text-xs text-pink-600 mt-2">DT Isoliert: Grp {calc.dtMutter.gruppe}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {numKinder > 0 && (
-                                        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                                            <h3 className="text-xl font-bold text-slate-800 mb-2">2. Kindesunterhalt (Quotelung)</h3>
-                                            <p className="text-xs text-slate-500 mb-4">Basis der Verteilungsmasse: Jeweiliges Einkommen abzüglich <strong>{fmt(calc.meta.sbAngemessen)}</strong>.</p>
-                                            <div className="overflow-x-auto">
-                                                <table className="w-full text-sm text-left mb-4 min-w-[600px]">
-                                                    <thead>
-                                                        <tr className="bg-slate-100 text-slate-600">
-                                                            <th className="p-3 rounded-l border-b border-slate-200">Position</th>
-                                                            {calc.auswertungenKinder.map(k => <th key={k.id} className="p-3 border-b border-slate-200">Kind {k.id}</th>)}
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr className="border-b border-slate-100">
-                                                            <td className="p-3 font-medium">Bedarf (inkl. Mehrbedarf, abzgl. Kindergeld)</td>
-                                                            {calc.auswertungenKinder.map(k => <td key={k.id} className="p-3 font-semibold">{fmt(k.bedarfGesamt)}</td>)}
-                                                        </tr>
-                                                        <tr className="border-b border-slate-100 bg-blue-50/30">
-                                                            <td className="p-3 font-medium text-blue-800">Haftungsanteil Vater</td>
-                                                            {calc.auswertungenKinder.map(k => (
-                                                                <td key={k.id} className="p-3 text-blue-700">
-                                                                    <span className="font-bold">{fmt(k.haftungVater)}</span>
-                                                                    <span className="text-xs text-slate-400 block mt-1">(max {fmt(k.maxVater)})</span>
-                                                                </td>
-                                                            ))}
-                                                        </tr>
-                                                        <tr className="border-b border-slate-100 bg-pink-50/30">
-                                                            <td className="p-3 font-medium text-pink-800">Haftungsanteil Mutter</td>
-                                                            {calc.auswertungenKinder.map(k => (
-                                                                <td key={k.id} className="p-3 text-pink-700">
-                                                                    <span className="font-bold">{fmt(k.haftungMutter)}</span>
-                                                                    <span className="text-xs text-slate-400 block mt-1">(max {fmt(k.maxMutter)})</span>
-                                                                </td>
-                                                            ))}
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
-
-                                            <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg text-amber-900">
-                                                <p className="font-semibold mb-2">Ausgleichszahlungen im Wechselmodell:</p>
-                                                <p className="text-xs mb-3">Die Richtung der Zahlung berücksichtigt, dass <strong>{calc.meta.kgEmpfaenger}</strong> das volle Kindergeld ausgezahlt bekommt.</p>
-                                                <ul className="list-disc pl-5 space-y-2 text-sm mb-4">
-                                                    {calc.auswertungenKinder.map(k => (
-                                                        <li key={k.id}>
-                                                            Kind {k.id}: <strong className="font-mono">{fmtAbs(k.ausgleichRaw)}</strong>
-                                                            <span className="text-slate-500 ml-2">({getDirectionText(k.ausgleichRaw)})</span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
+                                    {/* Error Overlay */}
+                                    {hasInputError && (
+                                        <div className="absolute inset-0 z-10 bg-white/70 backdrop-blur-[2px] flex items-start justify-center pt-10 pb-10">
+                                            <div className="bg-red-50 border-2 border-red-500 p-6 rounded-md shadow-lg text-center max-w-md sticky top-10">
+                                                <span className="text-4xl block mb-2">⚠</span>
+                                                <h3 className="font-bold text-red-800 text-lg mb-2">Ungültige Eingabe erkannt</h3>
+                                                <p className="text-sm text-red-600">
+                                                    Mindestens ein Feld enthält ungültige Zeichen (z. B. Buchstaben).
+                                                    Bitte verwenden Sie ausschließlich <strong>Ziffern, Punkte und Kommas</strong>.
+                                                </p>
                                             </div>
                                         </div>
                                     )}
 
-                                    {mitEhegattenunterhalt && (
-                                        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                                            <h3 className="text-xl font-bold text-slate-800 mb-4">{numKinder > 0 ? "3. " : "2. "}Partnerunterhalt (Ehegattenunterhalt)</h3>
-                                            <div className="space-y-3 text-sm">
-                                                {numKinder > 0 && (
-                                                    <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                                                        <span className="pr-4">Einkommen abzgl. prägendem Kindesunterhalt (Vater / Mutter)</span>
-                                                        <span className="font-mono whitespace-nowrap bg-slate-100 px-2 py-1 rounded">{fmt(calc.einkommenNachKindVater)} / {fmt(calc.einkommenNachKindMutter)}</span>
+                                    {/* Wrap existing outputs to fade them out on error */}
+                                    <div className={`space-y-6 transition-opacity duration-300 ${hasInputError ? 'opacity-20 pointer-events-none select-none blur-sm' : ''}`}>
+
+                                        <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
+                                            <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-4">{"Berechnung"}</h3>
+
+                                            <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
+                                                <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-4">{TEXTS.results.step1Title}</h3>
+                                                <div className="grid grid-cols-2 gap-4 text-sm">
+                                                    <div className="p-4 rounded-sm border border-slate-200">
+                                                        <p className="text-blue-800 font-semibold mb-1 uppercase tracking-wider text-xs">{TEXTS.results.step1Father}</p>
+                                                        <p className="text-2xl font-bold text-slate-800">{fmt(calc.vaterBereinigt)}</p>
+                                                        <p className="text-xs text-slate-500 mt-2">{TEXTS.results.step1DtBase} {calc.dtVater.gruppe}</p>
                                                     </div>
-                                                )}
-                                                <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                                                    <span className="pr-4">Abzug Erwerbstätigenbonus 10% (Vater / Mutter)</span>
-                                                    <span className="font-mono text-red-600 whitespace-nowrap bg-red-50 px-2 py-1 rounded">-{fmt(calc.bonusVater)} / -{fmt(calc.bonusMutter)}</span>
-                                                </div>
-                                                <div className="flex justify-between items-center pt-1 pb-2">
-                                                    <span className="font-semibold text-base pr-4">Bonusbereinigtes Einkommen (Vater / Mutter)</span>
-                                                    <span className="font-mono font-bold text-base whitespace-nowrap">{fmt(calc.finalIncomeVater)} / {fmt(calc.finalIncomeMutter)}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                                        <h3 className="text-xl font-bold text-slate-800 mb-2">
-                                            {mitEhegattenunterhalt ? (numKinder > 0 ? "4. " : "3. ") : (numKinder > 0 ? "3. " : "2. ")}
-                                            Endkontrolle (Leistungsfähigkeit)
-                                        </h3>
-                                        <p className="text-xs text-slate-500 mb-4">Schutz des Existenzminimums. Ist die jeweilige Haltelinie rot, liegt ein Mangelfall vor und Zahlungen müssen gekürzt werden.</p>
-
-                                        <div className="grid grid-cols-2 gap-4 text-sm">
-                                            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                                                <p className="font-semibold text-slate-700">Resteinkommen Vater</p>
-                                                <p className={`text-2xl font-bold mt-2 ${getLeistungColor(calc.restVater, limitVater)}`}>
-                                                    {fmt(calc.restVater)}
-                                                </p>
-                                                <div className="mt-3 pt-3 border-t border-slate-200">
-                                                    <p className="text-xs text-slate-500">
-                                                        Individuelle Haltelinie:<br />
-                                                        <span className="font-mono font-semibold text-slate-700">{fmt(limitVater)}</span>
-                                                        {isVaterZahltEU ? " (Als Zahler von Ehegattenunterhalt)" : " (Als reiner Kindesunterhaltszahler)"}
-                                                        {!vaterErwerbstaetig && !isVaterZahltEU && " / Nicht erwerbstätig"}
-                                                    </p>
+                                                    <div className="p-4 rounded-sm border border-slate-200">
+                                                        <p className="text-pink-800 font-semibold mb-1 uppercase tracking-wider text-xs">{TEXTS.results.step1Mother}</p>
+                                                        <p className="text-2xl font-bold text-slate-800">{fmt(calc.mutterBereinigt)}</p>
+                                                        <p className="text-xs text-slate-500 mt-2">{TEXTS.results.step1DtBase} {calc.dtMutter.gruppe}</p>
+                                                    </div>
                                                 </div>
                                             </div>
 
-                                            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                                                <p className="font-semibold text-slate-700">Resteinkommen Mutter</p>
-                                                <p className={`text-2xl font-bold mt-2 ${getLeistungColor(calc.restMutter, limitMutter)}`}>
-                                                    {fmt(calc.restMutter)}
-                                                </p>
-                                                <div className="mt-3 pt-3 border-t border-slate-200">
-                                                    <p className="text-xs text-slate-500">
-                                                        Individuelle Haltelinie:<br />
-                                                        <span className="font-mono font-semibold text-slate-700">{fmt(limitMutter)}</span>
-                                                        {isMutterZahltEU ? " (Als Zahlerin von Ehegattenunterhalt)" : " (Als reine Kindesunterhaltszahlerin)"}
-                                                        {!mutterErwerbstaetig && !isMutterZahltEU && " / Nicht erwerbstätig"}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="bg-slate-800 p-6 md:p-8 rounded-xl shadow-xl text-white">
-                                        <h2 className="text-2xl font-bold mb-6 text-slate-100 border-b border-slate-600 pb-2">Gesamt-Bilanz</h2>
-
-                                        <div className="space-y-4">
                                             {numKinder > 0 && (
-                                                <div className="flex justify-between items-center bg-slate-700/50 p-4 rounded-lg">
-                                                    <div>
-                                                        <span className="text-lg text-slate-200 block">Kindesunterhalt (Ausgleich)</span>
-                                                        <span className={`text-sm ${getDirectionColor(calc.gesamtAusgleichRaw)}`}>{getDirectionText(calc.gesamtAusgleichRaw)}</span>
+                                                <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200 overflow-hidden">
+                                                    <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-2">{TEXTS.results.step2Title}</h3>
+                                                    <p className="text-xs text-slate-500 mb-4">{TEXTS.results.step2Desc}</p>
+
+                                                    <div className="overflow-x-auto mb-6">
+                                                        <table className="w-full text-sm text-left min-w-[700px] border-collapse">
+                                                            {/* ===================== GEMEINSAMER BEDARF ===================== */}
+                                                            <thead>
+                                                                <tr className="bg-slate-100 text-slate-700 border-b-2 border-slate-300">
+                                                                    <th className="p-2 font-bold">{TEXTS.calc.commonNeedTable} {TEXTS.calc.dtGrpPrefix}{calc.dtGesamt.gruppe})</th>
+                                                                    {calc.auswertungenKinder.map(k => <th key={`head-b-${k.id}`} className="p-2 font-bold">{TEXTS.children.childPrefix} {k.id}</th>)}
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="bg-white">
+                                                                {calc.auswertungenKinder.some(k => k.gesamtMehrbedarf > 0) && (
+                                                                    <tr className="border-b border-slate-200 text-slate-600">
+                                                                        <td className="p-2">{TEXTS.calc.includedExtraNeed}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`bmg-${k.id}`} className="p-2">{fmt(k.gesamtMehrbedarf)}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                <tr className="border-b-2 border-slate-400 font-bold text-slate-800 bg-slate-50">
+                                                                    <td className="p-2">{TEXTS.calc.totalNeed}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`bg-${k.id}`} className="p-2">{fmt(k.bedarfGesamt)}</td>)}
+                                                                </tr>
+                                                            </tbody>
+
+                                                            {/* ===================== VATER ===================== */}
+                                                            <thead>
+                                                                <tr className="bg-slate-100 text-slate-700 mt-4 border-t border-slate-300">
+                                                                    <th className="p-2 border-b-2 border-slate-300 font-bold">{TEXTS.calc.posFather}</th>
+                                                                    {calc.auswertungenKinder.map(k => <th key={`head-v-${k.id}`} className="p-2 border-b-2 border-slate-300 font-bold">{TEXTS.children.childPrefix} {k.id}</th>)}
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="bg-white">
+                                                                <tr className="border-b border-slate-200 text-slate-700">
+                                                                    <td className="p-2">{TEXTS.calc.theoQuota}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`tv-${k.id}`} className="p-2">{fmt(k.theoQuoteVater)}</td>)}
+                                                                </tr>
+                                                                <tr className="border-b border-slate-200 text-slate-700">
+                                                                    <td className="p-2">{TEXTS.calc.isolatedMax}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`maxv-${k.id}`} className="p-2">max. {fmt(k.maxVater)}</td>)}
+                                                                </tr>
+                                                                {hasKappungIsoliertVater && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.capIsolated}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`kiv-${k.id}`} className="p-2">{k.kappungIsoliertVater < 0 ? fmt(k.kappungIsoliertVater) : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                {hasKappungLeistungVater && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.capCapacity}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`klv-${k.id}`} className="p-2">{k.kappungLeistungVater < 0 ? fmt(k.kappungLeistungVater) : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                {hasErsatzVater && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.subLiabilityForMother}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`ev-${k.id}`} className="p-2">{k.ersatzVater > 0 ? `+${fmt(k.ersatzVater)}` : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                <tr className="border-b border-slate-400 bg-slate-50 font-semibold text-slate-800">
+                                                                    <td className="p-2">{TEXTS.calc.totalLiability}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`fv-${k.id}`} className="p-2">{fmt(k.haftungVater)}</td>)}
+                                                                </tr>
+                                                                {hasMehrbedarfVater && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.ownDirectPayments}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`mbv-${k.id}`} className="p-2">{k.mehrbedarfVater > 0 ? `-${fmt(k.mehrbedarfVater)}` : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                <tr className="border-b border-slate-400 bg-white font-bold text-slate-900">
+                                                                    <td className="p-2">{TEXTS.calc.uncoveredRest}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`rpv-${k.id}`} className="p-2">{fmt(k.restpflichtVater)}</td>)}
+                                                                </tr>
+                                                            </tbody>
+
+                                                            {/* ===================== MUTTER ===================== */}
+                                                            <thead>
+                                                                <tr className="bg-slate-100 text-slate-700 mt-4 border-t border-slate-300">
+                                                                    <th className="p-2 border-b-2 border-slate-300 font-bold">{TEXTS.calc.posMother}</th>
+                                                                    {calc.auswertungenKinder.map(k => <th key={`head-m-${k.id}`} className="p-2 border-b-2 border-slate-300 font-bold">{TEXTS.children.childPrefix} {k.id}</th>)}
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="bg-white">
+                                                                <tr className="border-b border-slate-200 text-slate-700">
+                                                                    <td className="p-2">{TEXTS.calc.theoQuota}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`tm-${k.id}`} className="p-2">{fmt(k.theoQuoteMutter)}</td>)}
+                                                                </tr>
+                                                                <tr className="border-b border-slate-200 text-slate-700">
+                                                                    <td className="p-2">{TEXTS.calc.isolatedMax}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`maxm-${k.id}`} className="p-2">max. {fmt(k.maxMutter)}</td>)}
+                                                                </tr>
+                                                                {hasKappungIsoliertMutter && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.capIsolated}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`kim-${k.id}`} className="p-2">{k.kappungIsoliertMutter < 0 ? fmt(k.kappungIsoliertMutter) : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                {hasKappungLeistungMutter && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.capCapacity}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`klm-${k.id}`} className="p-2">{k.kappungLeistungMutter < 0 ? fmt(k.kappungLeistungMutter) : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                {hasErsatzMutter && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.subLiabilityForFather}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`em-${k.id}`} className="p-2">{k.ersatzMutter > 0 ? `+${fmt(k.ersatzMutter)}` : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                <tr className="border-b border-slate-400 bg-slate-50 font-semibold text-slate-800">
+                                                                    <td className="p-2">{TEXTS.calc.totalLiability}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`fm-${k.id}`} className="p-2">{fmt(k.haftungMutter)}</td>)}
+                                                                </tr>
+                                                                {hasMehrbedarfMutter && (
+                                                                    <tr className="border-b border-slate-200 text-slate-700">
+                                                                        <td className="p-2">{TEXTS.calc.ownDirectPayments}</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`mbm-${k.id}`} className="p-2">{k.mehrbedarfMutter > 0 ? `-${fmt(k.mehrbedarfMutter)}` : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
+                                                                <tr className="border-b border-slate-400 bg-white font-bold text-slate-900">
+                                                                    <td className="p-2">{TEXTS.calc.uncoveredRest}</td>
+                                                                    {calc.auswertungenKinder.map(k => <td key={`rpm-${k.id}`} className="p-2">{fmt(k.restpflichtMutter)}</td>)}
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
                                                     </div>
-                                                    <span className="text-xl font-mono">{fmtAbs(calc.gesamtAusgleichRaw)}</span>
+
+                                                    <div className="bg-slate-50 border border-slate-300 p-4 rounded-sm text-slate-700">
+                                                        <p className="font-bold mb-2 uppercase text-xs tracking-wider">{TEXTS.calc.offsetExplanation}</p>
+                                                        <p className="text-xs mb-3">{TEXTS.calc.offsetFormula}<br />{TEXTS.calc.kgReceiverNote} (<strong>{calc.meta.kgEmpfaenger}</strong>).</p>
+                                                        <ul className="list-disc pl-5 space-y-1 text-sm">
+                                                            {calc.auswertungenKinder.map(k => (
+                                                                <li key={k.id}>
+                                                                    {TEXTS.children.childPrefix} {k.id}: <strong className="font-mono text-slate-900">{fmtAbs(k.ausgleichRaw)}</strong>
+                                                                    <span className="text-slate-500 ml-2">({getDirectionText(k.ausgleichRaw)})</span>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
                                                 </div>
                                             )}
 
                                             {mitEhegattenunterhalt && (
-                                                <div className="flex justify-between items-center bg-slate-700/50 p-4 rounded-lg">
-                                                    <div>
-                                                        <span className="text-lg text-slate-200 block">Ehegattenunterhalt</span>
-                                                        <span className={`text-sm ${getDirectionColor(calc.ehegattenUnterhaltRaw)}`}>{getDirectionText(calc.ehegattenUnterhaltRaw)}</span>
+                                                <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
+                                                    <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-4">
+                                                        {numKinder > 0 ? TEXTS.results.step3TitleHasKids : TEXTS.results.step3TitleNoKids}
+                                                    </h3>
+                                                    <div className="space-y-3 text-sm">
+                                                        {numKinder > 0 && (
+                                                            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                                                                <span className="pr-4">{TEXTS.calc.spousalBase}</span>
+                                                                <span className="font-mono whitespace-nowrap border-slate-100 rounded-sm">{fmt(calc.einkommenNachKindVater)} / {fmt(calc.einkommenNachKindMutter)}</span>
+                                                            </div>
+                                                        )}
+                                                        <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                                                            <span className="pr-4">{TEXTS.calc.spousalBonus}</span>
+                                                            <span className="font-mono text-red-600 whitespace-nowrap px-2 py-1">-{fmt(calc.bonusVater)} / -{fmt(calc.bonusMutter)}</span>
+                                                        </div>
+                                                        <div className="flex justify-between items-center pt-1 pb-2">
+                                                            <span className="font-semibold text-base pr-4">{TEXTS.calc.spousalRelevant}</span>
+                                                            <span className="font-mono font-bold text-base whitespace-nowrap text-slate-900">{fmt(calc.finalIncomeVater)} / {fmt(calc.finalIncomeMutter)}</span>
+                                                        </div>
                                                     </div>
-                                                    <span className="text-xl font-mono">{fmtAbs(calc.ehegattenUnterhaltRaw)}</span>
                                                 </div>
                                             )}
 
-                                            <div className="flex justify-between items-center pt-6 mt-4">
-                                                <div>
-                                                    <span className="text-xl md:text-2xl font-bold block">Finaler Zahlbetrag</span>
-                                                    <span className={`text-sm md:text-base ${getDirectionColor(calc.gesamtZahlungRaw)} font-semibold`}>
-                                                        {getDirectionText(calc.gesamtZahlungRaw)}
-                                                    </span>
-                                                </div>
-                                                <span className="text-3xl md:text-4xl font-black font-mono text-amber-400 drop-shadow-md">
-                                                    {fmtAbs(calc.gesamtZahlungRaw)}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
+                                            <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
+                                                <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-2">
+                                                    {mitEhegattenunterhalt ? (numKinder > 0 ? TEXTS.results.step4TitleHasKidsSpousal : TEXTS.results.step4TitleOthers) : (numKinder > 0 ? TEXTS.results.step4TitleOthers : "2. Endkontrolle (Leistungsfähigkeit gesamt)")}
+                                                </h3>
+                                                <p className="text-xs text-slate-500 mb-4">{TEXTS.results.step4Desc}</p>
 
+                                                <div className="grid grid-cols-2 gap-4 text-sm">
+                                                    <div className="bg-slate-50 p-4 rounded-sm border border-slate-300">
+                                                        <p className="font-semibold text-slate-700 uppercase text-xs tracking-wider">{TEXTS.calc.restIncome} {TEXTS.settings.father}</p>
+                                                        <p className={`text-2xl font-bold mt-1 ${getLeistungColor(calc.restVater, limitVater)}`}>{fmt(calc.restVater)}</p>
+                                                        <div className="mt-3 pt-3 border-t border-slate-200">
+                                                            <p className="text-xs text-slate-500">
+                                                                {TEXTS.calc.limit}:<br />
+                                                                <span className="font-mono font-bold text-slate-700">{fmt(limitVater)}</span><br />
+                                                                {isVaterZahltEU ? TEXTS.calc.limitNoteSpousalV : TEXTS.calc.limitNoteChildV}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="bg-slate-50 p-4 rounded-sm border border-slate-300">
+                                                        <p className="font-semibold text-slate-700 uppercase text-xs tracking-wider">{TEXTS.calc.restIncome} {TEXTS.settings.mother}</p>
+                                                        <p className={`text-2xl font-bold mt-1 ${getLeistungColor(calc.restMutter, limitMutter)}`}>{fmt(calc.restMutter)}</p>
+                                                        <div className="mt-3 pt-3 border-t border-slate-200">
+                                                            <p className="text-xs text-slate-500">
+                                                                {TEXTS.calc.limit}:<br />
+                                                                <span className="font-mono font-bold text-slate-700">{fmt(limitMutter)}</span><br />
+                                                                {isMutterZahltEU ? TEXTS.calc.limitNoteSpousalM : TEXTS.calc.limitNoteChildM}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="bg-white p-6 md:p-8 rounded-md shadow-sm border-2 border-slate-300 text-slate-900 mt-8">
+                                                <h2 className="text-xl font-bold mb-4 uppercase tracking-wide border-b-2 border-slate-300 pb-2">{TEXTS.summary.title}</h2>
+
+                                                <div className="space-y-2">
+                                                    {numKinder > 0 && (
+                                                        <div className="flex justify-between items-center p-2">
+                                                            <div>
+                                                                <span className="text-base font-semibold text-slate-700 block">{TEXTS.summary.childSupport}</span>
+                                                                <span className={`text-xs ${getDirectionColor(calc.gesamtAusgleichRaw)}`}>{getDirectionText(calc.gesamtAusgleichRaw)}</span>
+                                                            </div>
+                                                            <span className="text-lg font-mono text-slate-800">{fmtAbs(calc.gesamtAusgleichRaw)}</span>
+                                                        </div>
+                                                    )}
+
+                                                    {mitEhegattenunterhalt && (
+                                                        <div className="flex justify-between items-center p-2 border-t border-slate-200">
+                                                            <div>
+                                                                <span className="text-base font-semibold text-slate-700 block">{TEXTS.summary.spousalSupport}</span>
+                                                                <span className={`text-xs ${getDirectionColor(calc.ehegattenUnterhaltRaw)}`}>{getDirectionText(calc.ehegattenUnterhaltRaw)}</span>
+                                                            </div>
+                                                            <span className="text-lg font-mono text-slate-800">{fmtAbs(calc.ehegattenUnterhaltRaw)}</span>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="flex justify-between items-center pt-4 pb-1 mt-2 border-t-2 border-slate-400 border-b-4 border-double border-b-slate-500">
+                                                        <div>
+                                                            <span className="text-xl font-bold block uppercase tracking-wide text-slate-900">{TEXTS.summary.finalAmount}</span>
+                                                            <span className={`text-sm ${getDirectionColor(calc.gesamtZahlungRaw)} font-semibold`}>
+                                                                {getDirectionText(calc.gesamtZahlungRaw)}
+                                                            </span>
+                                                        </div>
+                                                        <span className="text-2xl font-black font-mono text-slate-900">
+                                                            {fmtAbs(calc.gesamtZahlungRaw)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> {/* End of error opacity wrapper */}
+                                    </div> {/* End of OUTPUTS SECTION lg:col-span-3 */}
                                 </div>
                             </div>
                         </div>
@@ -978,116 +1297,148 @@
                     <div className="hidden print:block max-w-4xl mx-auto font-serif text-[11pt] leading-snug text-black bg-white">
 
                         <div className="border-b-2 border-black pb-4 mb-6">
-                            <h1 className="text-2xl font-bold uppercase tracking-wider">Unterhaltsberechnung</h1>
-                            <p className="text-lg mt-1">Paritätisches Wechselmodell</p>
-                            <div className="mt-4 flex justify-between text-sm">
-                                <span><strong>Berechnungsjahr:</strong> {calc.meta.jahr}</span>
-                                <span><strong>Kindergeldempfänger:</strong> {calc.meta.kgEmpfaenger}</span>
-                                <span><strong>Anzahl Kinder:</strong> {numKinder}</span>
+                            <h1 className="text-2xl font-bold uppercase tracking-wider">{TEXTS.print.mainTitle}</h1>
+                            <p className="text-lg mt-1">{TEXTS.print.subTitle}</p>
+                            <div className="mt-4 grid grid-cols-2 gap-2 text-sm bg-gray-50 p-3 border border-gray-200">
+                                <div><strong>{TEXTS.settings.year}:</strong> {calc.meta.jahr}</div>
+                                <div><strong>{TEXTS.settings.kgReceiver}:</strong> {calc.meta.kgEmpfaenger}</div>
+                                <div><strong>{TEXTS.settings.numChildren}:</strong> {numKinder}</div>
+                                <div><strong>{TEXTS.settings.spousalSupport}:</strong> {calc.meta.mitEhegattenunterhalt ? "Ja" : "Nein"}</div>
                             </div>
                         </div>
 
                         {/* I. Einkommen */}
                         <div className="mb-6">
-                            <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3">I. Ermittlung des bereinigten Nettoeinkommens</h2>
+                            <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3">{TEXTS.print.sec1}</h2>
                             <table className="w-full text-left border-collapse text-sm">
                                 <thead>
                                     <tr className="border-b border-black">
                                         <th className="py-2 w-1/2">Position</th>
-                                        <th className="py-2 w-1/4 text-right">Vater</th>
-                                        <th className="py-2 w-1/4 text-right">Mutter</th>
+                                        <th className="py-2 w-1/4 text-right">{TEXTS.settings.father}</th>
+                                        <th className="py-2 w-1/4 text-right">{TEXTS.settings.mother}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td className="py-1">Nettoeinkommen gesamt</td>
+                                        <td className="py-1">{TEXTS.print.sec1Total}</td>
                                         <td className="py-1 text-right">{fmt(Math.max(0, parseNum(vaterNetto)))}</td>
                                         <td className="py-1 text-right">{fmt(Math.max(0, parseNum(mutterNetto)))}</td>
                                     </tr>
-                                    {mitEhegattenunterhalt && (
-                                        <tr>
-                                            <td className="py-1 pl-4 text-gray-700 italic">davon Erwerbseinkommen</td>
-                                            <td className="py-1 text-right text-gray-700 italic">{vaterErwerbstaetig ? fmt(vErwerbVal) : '0,00 €'}</td>
-                                            <td className="py-1 text-right text-gray-700 italic">{mutterErwerbstaetig ? fmt(mErwerbVal) : '0,00 €'}</td>
-                                        </tr>
-                                    )}
                                     <tr>
-                                        <td className="py-1">Abzüglich Berufsaufwand</td>
-                                        <td className="py-1 text-right">-{fmt(Math.max(0, parseNum(vaterBerufsaufwand)))}</td>
-                                        <td className="py-1 text-right">-{fmt(Math.max(0, parseNum(mutterBerufsaufwand)))}</td>
+                                        <td className="py-1">{TEXTS.print.sec1Exp}</td>
+                                        <td className="py-1 text-right">-{fmt(Math.max(0, vaterPauschaleAktiv ? calculatedVaterPauschale : parseNum(vaterBerufsaufwand)))}</td>
+                                        <td className="py-1 text-right">-{fmt(Math.max(0, mutterPauschaleAktiv ? calculatedMutterPauschale : parseNum(mutterBerufsaufwand)))}</td>
                                     </tr>
                                     <tr className="border-b border-gray-300">
-                                        <td className="py-1">Abzüglich Schulden / Sonstiges</td>
+                                        <td className="py-1">{TEXTS.print.sec1Debt}</td>
                                         <td className="py-1 text-right">-{fmt(Math.max(0, parseNum(vaterSchulden)))}</td>
                                         <td className="py-1 text-right">-{fmt(Math.max(0, parseNum(mutterSchulden)))}</td>
                                     </tr>
                                     <tr className="font-bold">
-                                        <td className="py-2">Bereinigtes Nettoeinkommen</td>
+                                        <td className="py-2">{TEXTS.print.sec1Net}</td>
                                         <td className="py-2 text-right">{fmt(calc.vaterBereinigt)}</td>
                                         <td className="py-2 text-right">{fmt(calc.mutterBereinigt)}</td>
                                     </tr>
                                 </tbody>
                             </table>
-                            <p className="text-sm mt-2">Summe beider Nettoeinkommen (Bedarfsermittlung): <strong>{fmt(calc.summeBereinigt)}</strong></p>
                         </div>
 
                         {/* II. Kindesunterhalt */}
                         {numKinder > 0 && (
                             <div className="mb-6">
-                                <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3">II. Berechnung Kindesunterhalt (Wechselmodell)</h2>
+                                <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3 break-after-avoid">{TEXTS.print.sec2}</h2>
 
                                 {calc.auswertungenKinder.map((k, idx) => (
-                                    <div key={k.id} className="mb-6 pb-4 border-b border-gray-200 page-break-inside-avoid">
-                                        <h3 className="font-bold text-md mb-2 bg-gray-100 p-1">Kind {k.id} (Altersstufe: {altersstufen[k.alter]})</h3>
+                                    <div key={`print-k-${k.id}`} className="mb-6 pb-4 border-b border-gray-200 break-inside-avoid">
+                                        <h3 className="font-bold text-md mb-2 bg-gray-100 p-1 break-after-avoid">{TEXTS.children.childPrefix} {k.id} ({TEXTS.children.ageGroup}: {TEXTS.children.ages[k.alter]})</h3>
 
                                         <div className="pl-4 mb-3">
-                                            <p className="font-semibold underline text-sm mb-1">1. Bedarf des Kindes</p>
+                                            <p className="font-semibold underline text-sm mb-1 break-after-avoid">{TEXTS.print.sec2Need}</p>
                                             <table className="w-full text-sm mb-2">
                                                 <tbody>
-                                                    <tr><td className="w-2/3">Tabellenbedarf (Düsseldorfer Tabelle, Gruppe {calc.dtGesamt.gruppe})</td><td className="w-1/3 text-right">{fmt(k.dtWertGesamt)}</td></tr>
-                                                    {k.mehrbedarf > 0 && <tr><td>+ Mehrbedarf</td><td className="text-right">{fmt(k.mehrbedarf)}</td></tr>}
-                                                    <tr><td>- Anteiliges Kindergeld (Anrechnung)</td><td className="text-right">-{fmt(k.abzug)}</td></tr>
-                                                    <tr className="font-bold border-t border-gray-300"><td>= Restlicher Barbedarf</td><td className="text-right">{fmt(k.bedarfGesamt)}</td></tr>
+                                                    <tr><td className="w-2/3">{TEXTS.print.sec2TabNeed} (DT, Gruppe {calc.dtGesamt.gruppe})</td><td className="w-1/3 text-right">{fmt(k.dtWertGesamt)}</td></tr>
+                                                    {k.gesamtMehrbedarf > 0 && <tr><td>{TEXTS.print.sec2ExtraNeed}</td><td className="text-right">{fmt(k.gesamtMehrbedarf)}</td></tr>}
+                                                    <tr><td>{TEXTS.print.sec2Kg}</td><td className="text-right">-{fmt(k.abzug)}</td></tr>
+                                                    <tr className="font-bold border-t border-gray-300"><td>{TEXTS.print.sec2RestNeed}</td><td className="text-right">{fmt(k.bedarfGesamt)}</td></tr>
                                                 </tbody>
                                             </table>
                                         </div>
 
                                         <div className="pl-4 mb-3">
-                                            <p className="font-semibold underline text-sm mb-1">2. Haftungsquoten</p>
-                                            <p className="text-xs italic text-gray-600 mb-1">Verteilungsmasse = Bereinigtes Nettoeinkommen abzgl. angemessener Selbstbehalt ({fmt(calc.meta.sbAngemessen)}) abzgl. Bedarf anderer Kinder.</p>
-                                            <table className="w-full text-sm mb-2">
-                                                <tbody>
-                                                    <tr><td className="w-2/3">Verteilungsmasse Vater</td><td className="w-1/3 text-right">{fmt(k.vaterVerfK)} <span className="font-bold ml-2">({k.quoteVaterPct} %)</span></td></tr>
-                                                    <tr><td>Verteilungsmasse Mutter</td><td className="text-right">{fmt(k.mutterVerfK)} <span className="font-bold ml-2">({k.quoteMutterPct} %)</span></td></tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                            <p className="font-semibold underline text-sm mb-1 break-after-avoid">{TEXTS.print.sec2Liab}</p>
+                                            <p className="text-xs text-gray-600 mb-1 break-after-avoid">{TEXTS.print.sec2LiabDesc}</p>
 
-                                        <div className="pl-4 mb-3">
-                                            <p className="font-semibold underline text-sm mb-1">3. Anteilige Haftung & Kappungsgrenze</p>
-                                            <table className="w-full text-sm mb-2">
+                                            <table className="w-full text-sm mb-4 border-collapse">
+                                                <thead>
+                                                    <tr className="border-b border-gray-300">
+                                                        <th className="py-1 font-medium text-left">{TEXTS.print.sec2Phase}</th>
+                                                        <th className="py-1 font-medium text-right w-1/4">{TEXTS.settings.father}</th>
+                                                        <th className="py-1 font-medium text-right w-1/4">{TEXTS.settings.mother}</th>
+                                                    </tr>
+                                                </thead>
                                                 <tbody>
-                                                    <tr><td className="w-2/3">Anteil Vater ({k.quoteVaterPct} % von {fmt(k.bedarfGesamt)})</td><td className="w-1/3 text-right">{fmt(k.quoteVater)}</td></tr>
-                                                    <tr className="text-gray-600 italic"><td>-> Kappungsgrenze Vater (isolierte Betrachtung)</td><td className="text-right">max. {fmt(k.maxVater)}</td></tr>
-                                                    <tr className="font-bold border-b border-gray-300"><td>-> Gedeckelte Haftung Vater</td><td className="text-right">{fmt(k.haftungVater)}</td></tr>
-
-                                                    <tr><td className="pt-2">Anteil Mutter ({k.quoteMutterPct} % von {fmt(k.bedarfGesamt)})</td><td className="pt-2 text-right">{fmt(k.quoteMutter)}</td></tr>
-                                                    <tr className="text-gray-600 italic"><td>-> Kappungsgrenze Mutter (isolierte Betrachtung)</td><td className="text-right">max. {fmt(k.maxMutter)}</td></tr>
-                                                    <tr className="font-bold border-b border-gray-300"><td>-> Gedeckelte Haftung Mutter</td><td className="text-right">{fmt(k.haftungMutter)}</td></tr>
+                                                    <tr>
+                                                        <td className="py-1">{TEXTS.calc.theoQuota}</td>
+                                                        <td className="py-1 text-right">{fmt(k.theoQuoteVater)}</td>
+                                                        <td className="py-1 text-right">{fmt(k.theoQuoteMutter)}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td className="py-1">{TEXTS.calc.isolatedMax}</td>
+                                                        <td className="py-1 text-right">max. {fmt(k.maxVater)}</td>
+                                                        <td className="py-1 text-right">max. {fmt(k.maxMutter)}</td>
+                                                    </tr>
+                                                    {(k.kappungIsoliertVater < 0 || k.kappungIsoliertMutter < 0) && (
+                                                        <tr>
+                                                            <td className="py-1">{TEXTS.calc.capIsolated}</td>
+                                                            <td className="py-1 text-right">{k.kappungIsoliertVater < 0 ? fmt(k.kappungIsoliertVater) : '-'}</td>
+                                                            <td className="py-1 text-right">{k.kappungIsoliertMutter < 0 ? fmt(k.kappungIsoliertMutter) : '-'}</td>
+                                                        </tr>
+                                                    )}
+                                                    {(k.kappungLeistungVater < 0 || k.kappungLeistungMutter < 0) && (
+                                                        <tr>
+                                                            <td className="py-1">{TEXTS.calc.capCapacity}</td>
+                                                            <td className="py-1 text-right">{k.kappungLeistungVater < 0 ? fmt(k.kappungLeistungVater) : '-'}</td>
+                                                            <td className="py-1 text-right">{k.kappungLeistungMutter < 0 ? fmt(k.kappungLeistungMutter) : '-'}</td>
+                                                        </tr>
+                                                    )}
+                                                    {(k.ersatzVater > 0 || k.ersatzMutter > 0) && (
+                                                        <tr>
+                                                            <td className="py-1">{TEXTS.calc.subLiability}</td>
+                                                            <td className="py-1 text-right">{k.ersatzVater > 0 ? `+${fmt(k.ersatzVater)}` : '-'}</td>
+                                                            <td className="py-1 text-right">{k.ersatzMutter > 0 ? `+${fmt(k.ersatzMutter)}` : '-'}</td>
+                                                        </tr>
+                                                    )}
+                                                    <tr className="border-t border-gray-400 font-semibold">
+                                                        <td className="py-1">{TEXTS.calc.totalLiability}</td>
+                                                        <td className="py-1 text-right">{fmt(k.haftungVater)}</td>
+                                                        <td className="py-1 text-right">{fmt(k.haftungMutter)}</td>
+                                                    </tr>
+                                                    {(k.mehrbedarfVater > 0 || k.mehrbedarfMutter > 0) && (
+                                                        <tr>
+                                                            <td className="py-1">{TEXTS.calc.ownDirectPayments}</td>
+                                                            <td className="py-1 text-right">{k.mehrbedarfVater > 0 ? `-${fmt(k.mehrbedarfVater)}` : '-'}</td>
+                                                            <td className="py-1 text-right">{k.mehrbedarfMutter > 0 ? `-${fmt(k.mehrbedarfMutter)}` : '-'}</td>
+                                                        </tr>
+                                                    )}
+                                                    <tr className="border-t border-gray-400 font-bold">
+                                                        <td className="py-1">{TEXTS.calc.uncoveredRest}</td>
+                                                        <td className="py-1 text-right">{fmt(k.restpflichtVater)}</td>
+                                                        <td className="py-1 text-right">{fmt(k.restpflichtMutter)}</td>
+                                                    </tr>
                                                 </tbody>
                                             </table>
                                         </div>
 
                                         <div className="pl-4">
-                                            <p className="font-semibold underline text-sm mb-1">4. Ausgleichszahlung</p>
-                                            <p className="text-xs mb-1">Formel: (Haftung Vater - Haftung Mutter {calc.meta.kgEmpfaenger === 'Vater' ? '+' : '-'} volles Kindergeld) / 2</p>
+                                            <p className="font-semibold underline text-sm mb-1 break-after-avoid">{TEXTS.print.sec2Offset}</p>
+                                            <p className="text-xs mb-1 break-after-avoid">{TEXTS.print.sec2OffsetForm}</p>
                                             <table className="w-full text-sm">
                                                 <tbody>
                                                     <tr>
-                                                        <td className="w-2/3 font-mono text-xs">({fmt(k.haftungVater)} - {fmt(k.haftungMutter)} {calc.meta.kgEmpfaenger === 'Vater' ? '+' : '-'} {fmt(calc.meta.kindergeld)}) / 2</td>
+                                                        <td className="w-2/3 font-mono text-xs">({fmt(k.restpflichtVater)} - {fmt(k.restpflichtMutter)} {calc.meta.kgEmpfaenger === 'Vater' ? '+' : '-'} {fmt(calc.meta.kindergeld)}) / 2</td>
                                                         <td className="w-1/3 text-right font-bold">{fmtAbs(k.ausgleichRaw)}</td>
                                                     </tr>
-                                                    <tr><td colSpan="2" className="italic text-xs text-right">Richtung: {getDirectionText(k.ausgleichRaw)}</td></tr>
+                                                    <tr><td colSpan="2" className="text-xs text-right text-gray-600">Richtung: {getDirectionText(k.ausgleichRaw)}</td></tr>
                                                 </tbody>
                                             </table>
                                         </div>
@@ -1098,48 +1449,48 @@
 
                         {/* III. Ehegattenunterhalt */}
                         {mitEhegattenunterhalt && (
-                            <div className="mb-6 page-break-inside-avoid">
-                                <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3">
-                                    {numKinder > 0 ? "III. Berechnung Ehegattenunterhalt" : "II. Berechnung Ehegattenunterhalt"}
+                            <div className="mb-6 break-inside-avoid">
+                                <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3 break-after-avoid">
+                                    {numKinder > 0 ? "III. " + TEXTS.print.sec3 : "II. " + TEXTS.print.sec3}
                                 </h2>
 
                                 <div className="pl-4 mb-4">
-                                    <p className="font-semibold underline text-sm mb-1">1. Unterhaltsrelevantes Einkommen</p>
+                                    <p className="font-semibold underline text-sm mb-1 break-after-avoid">{TEXTS.print.sec3Income}</p>
                                     <table className="w-full text-sm border-collapse">
                                         <thead>
                                             <tr className="border-b border-black">
                                                 <th className="py-1 w-1/2 text-left">Position</th>
-                                                <th className="py-1 w-1/4 text-right">Vater</th>
-                                                <th className="py-1 w-1/4 text-right">Mutter</th>
+                                                <th className="py-1 w-1/4 text-right">{TEXTS.settings.father}</th>
+                                                <th className="py-1 w-1/4 text-right">{TEXTS.settings.mother}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {numKinder > 0 && (
                                                 <>
                                                     <tr>
-                                                        <td className="py-1">Bereinigtes Nettoeinkommen</td>
+                                                        <td className="py-1">{TEXTS.print.sec1Net}</td>
                                                         <td className="py-1 text-right">{fmt(calc.vaterBereinigt)}</td>
                                                         <td className="py-1 text-right">{fmt(calc.mutterBereinigt)}</td>
                                                     </tr>
                                                     <tr>
-                                                        <td className="py-1">- Prägender Kindesunterhalt</td>
+                                                        <td className="py-1">{TEXTS.print.sec3MinusChild}</td>
                                                         <td className="py-1 text-right">-{fmt(calc.praegKindesunterhaltVater)}</td>
                                                         <td className="py-1 text-right">-{fmt(calc.praegKindesunterhaltMutter)}</td>
                                                     </tr>
                                                     <tr className="border-t border-gray-200">
-                                                        <td className="py-1 font-semibold">Zwischensumme</td>
+                                                        <td className="py-1 font-semibold">{TEXTS.print.sec3Subtotal}</td>
                                                         <td className="py-1 text-right font-semibold">{fmt(calc.einkommenNachKindVater)}</td>
                                                         <td className="py-1 text-right font-semibold">{fmt(calc.einkommenNachKindMutter)}</td>
                                                     </tr>
                                                 </>
                                             )}
                                             <tr className={numKinder === 0 ? "border-t border-gray-200" : ""}>
-                                                <td className="py-1">- Erwerbstätigenbonus (10 % des Erwerbseinkommens)</td>
+                                                <td className="py-1">{TEXTS.print.sec3Bonus}</td>
                                                 <td className="py-1 text-right">-{fmt(calc.bonusVater)}</td>
                                                 <td className="py-1 text-right">-{fmt(calc.bonusMutter)}</td>
                                             </tr>
                                             <tr className="font-bold border-t border-gray-300">
-                                                <td className="py-2">Unterhaltsrelevantes Einkommen</td>
+                                                <td className="py-2">{TEXTS.calc.spousalRelevant}</td>
                                                 <td className="py-2 text-right">{fmt(calc.finalIncomeVater)}</td>
                                                 <td className="py-2 text-right">{fmt(calc.finalIncomeMutter)}</td>
                                             </tr>
@@ -1148,19 +1499,19 @@
                                 </div>
 
                                 <div className="pl-4">
-                                    <p className="font-semibold underline text-sm mb-1">2. Halbteilungsgrundsatz (Bedarfsermittlung)</p>
+                                    <p className="font-semibold underline text-sm mb-1 break-after-avoid">{TEXTS.print.sec3Half}</p>
                                     <table className="w-full text-sm">
                                         <tbody>
                                             <tr>
-                                                <td className="w-2/3 py-1">Summe der unterhaltsrelevanten Einkommen</td>
+                                                <td className="w-2/3 py-1">{TEXTS.print.sec3SumInc}</td>
                                                 <td className="w-1/3 text-right py-1">{fmt(calc.finalIncomeVater + calc.finalIncomeMutter)}</td>
                                             </tr>
                                             <tr>
-                                                <td className="py-1">Davon die Hälfte (Bedarf je Ehegatte)</td>
+                                                <td className="py-1">{TEXTS.print.sec3HalfInc}</td>
                                                 <td className="text-right py-1">{fmt((calc.finalIncomeVater + calc.finalIncomeMutter) / 2)}</td>
                                             </tr>
                                             <tr>
-                                                <td className="py-1">Abzüglich anrechenbares Einkommen {calc.ehegattenUnterhaltRaw > 0 ? "Mutter" : "Vater"}</td>
+                                                <td className="py-1">{TEXTS.print.sec3MinusOther} {calc.ehegattenUnterhaltRaw > 0 ? TEXTS.settings.mother : TEXTS.settings.father}</td>
                                                 <td className="text-right py-1">-{calc.ehegattenUnterhaltRaw > 0 ? fmt(calc.finalIncomeMutter) : fmt(calc.finalIncomeVater)}</td>
                                             </tr>
                                             <tr className="font-bold border-t border-gray-300">
@@ -1168,7 +1519,7 @@
                                                 <td className="py-2 text-right">{fmtAbs(calc.ehegattenUnterhaltRaw)}</td>
                                             </tr>
                                             <tr>
-                                                <td colSpan="2" className="italic text-xs text-right">Richtung: {getDirectionText(calc.ehegattenUnterhaltRaw)}</td>
+                                                <td colSpan="2" className="text-xs text-right text-gray-600">Richtung: {getDirectionText(calc.ehegattenUnterhaltRaw)}</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -1180,40 +1531,34 @@
                         <div className="mb-6 page-break-inside-avoid">
                             <h2 className="text-lg font-bold border-b border-gray-400 pb-1 mb-3">
                                 {mitEhegattenunterhalt ? (numKinder > 0 ? "IV. " : "III. ") : (numKinder > 0 ? "III. " : "II. ")}
-                                Prüfung der Leistungsfähigkeit
+                                {TEXTS.print.sec4}
                             </h2>
                             <table className="w-full text-left text-sm border-collapse">
                                 <thead>
                                     <tr className="border-b border-black">
                                         <th className="py-2 w-1/2">Position</th>
-                                        <th className="py-2 w-1/4 text-right">Vater</th>
-                                        <th className="py-2 w-1/4 text-right">Mutter</th>
+                                        <th className="py-2 w-1/4 text-right">{TEXTS.settings.father}</th>
+                                        <th className="py-2 w-1/4 text-right">{TEXTS.settings.mother}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td className="py-1">Verbleibendes Einkommen nach Unterhalt</td>
+                                        <td className="py-1">{TEXTS.print.sec4RestInc}</td>
                                         <td className="py-1 text-right">{fmt(calc.restVater)}</td>
                                         <td className="py-1 text-right">{fmt(calc.restMutter)}</td>
                                     </tr>
                                     <tr className="border-b border-gray-300">
-                                        <td className="py-1">Individueller Selbstbehalt</td>
-                                        <td className="py-1 text-right">
-                                            {fmt(limitVater)}
-                                            <span className="text-xs text-gray-500 block">({vaterErwerbstaetig ? 'Erwerbstätig' : 'Nicht erwerbst.'})</span>
-                                        </td>
-                                        <td className="py-1 text-right">
-                                            {fmt(limitMutter)}
-                                            <span className="text-xs text-gray-500 block">({mutterErwerbstaetig ? 'Erwerbstätig' : 'Nicht erwerbst.'})</span>
-                                        </td>
+                                        <td className="py-1">{TEXTS.print.sec4Limit}</td>
+                                        <td className="py-1 text-right">{fmt(limitVater)}</td>
+                                        <td className="py-1 text-right">{fmt(limitMutter)}</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-2 font-bold">Kontrolle</td>
+                                        <td className="py-2 font-bold">{TEXTS.print.sec4Check}</td>
                                         <td className="py-2 text-right font-bold">
-                                            {calc.restVater >= limitVater ? "Gedeckt" : "Mangelfall (Unterschritten)"}
+                                            {calc.restVater >= limitVater ? TEXTS.calc.covered : TEXTS.calc.deficit}
                                         </td>
                                         <td className="py-2 text-right font-bold">
-                                            {calc.restMutter >= limitMutter ? "Gedeckt" : "Mangelfall (Unterschritten)"}
+                                            {calc.restMutter >= limitMutter ? TEXTS.calc.covered : TEXTS.calc.deficit}
                                         </td>
                                     </tr>
                                 </tbody>
@@ -1222,23 +1567,23 @@
 
                         {/* V. Fazit */}
                         <div className="mt-8 border-2 border-black p-4 page-break-inside-avoid">
-                            <h2 className="text-xl font-bold mb-4 uppercase text-center">Gesamtergebnis</h2>
+                            <h2 className="text-xl font-bold mb-4 uppercase text-center">{TEXTS.print.sec5}</h2>
                             <table className="w-3/4 mx-auto text-left text-lg">
                                 <tbody>
                                     {numKinder > 0 && (
                                         <tr>
-                                            <td className="py-1 w-2/3">Kindesunterhalt (Ausgleich)</td>
+                                            <td className="py-1 w-2/3">{TEXTS.summary.childSupport}</td>
                                             <td className="py-1 text-right w-1/3">{fmtAbs(calc.gesamtAusgleichRaw)}</td>
                                         </tr>
                                     )}
                                     {mitEhegattenunterhalt && (
                                         <tr className="border-b border-gray-300">
-                                            <td className="py-1">Ehegattenunterhalt</td>
+                                            <td className="py-1">{TEXTS.summary.spousalSupport}</td>
                                             <td className="py-1 text-right">{fmtAbs(calc.ehegattenUnterhaltRaw)}</td>
                                         </tr>
                                     )}
                                     <tr className={`font-bold text-xl ${!mitEhegattenunterhalt ? 'border-t border-gray-300' : ''}`}>
-                                        <td className="py-3">Endgültiger Zahlbetrag</td>
+                                        <td className="py-3">{TEXTS.summary.finalAmount}</td>
                                         <td className="py-3 text-right">{fmtAbs(calc.gesamtZahlungRaw)}</td>
                                     </tr>
                                 </tbody>
