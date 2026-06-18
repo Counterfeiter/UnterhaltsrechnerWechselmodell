@@ -7,7 +7,7 @@ Die Anwendung ist als Single-Page-Applikation (SPA) in einer einzigen HTML-Datei
 ## Funktionen
 
 * **Vollständige Bilanzierung:** Berechnet sowohl den saldierten Kindesunterhalt (Ausgleichszahlung) als auch den nachehelichen Ehegattenunterhalt.
-* **Historische & aktuelle Daten:** Integrierte Düsseldorfer Tabellen und Selbstbehalte für die Jahre **2024, 2025** sowie eine Prognosetabelle für **2026**.
+* **Historische & aktuelle Daten:** Integrierte Düsseldorfer Tabellen und Selbstbehalte für die Jahre **2024, 2025** sowie **2026**.
 * **Dynamische Kinder-Anzahl:** Unterstützt die Berechnung für 0 bis 5 Kinder mit individueller Altersstufen- und Mehrbedarfszuweisung.
 * **Mangelfallkontrolle:** Automatische Prüfung der Leistungsfähigkeit anhand des notwendigen und des Ehegattenselbstbehalts inklusive Warnsystem bei Unterschreitung.
 * **Lokaler Datenaustausch:** * Export und Import von Fallprofilen via CSV.

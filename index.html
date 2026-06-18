@@ -7,14 +7,14 @@
     <title>Unterhaltsrechner</title>
 
     <!-- Load Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.4"></script>
 
     <!-- Load React and ReactDOM -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 
     <!-- Load Babel for JSX compilation in the browser -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
 
     <style>
         @media print {
@@ -81,13 +81,16 @@
                 ageGroup: "Altersstufe",
                 ages: ["0 bis 5 Jahre", "6 bis 11 Jahre", "12 bis 17 Jahre", "ab 18 Jahre"],
                 extraNeedFather: "Mehrbedarf des Vaters",
-                extraNeedMother: "Mehrbedarf der Mutter"
+                extraNeedMother: "Mehrbedarf der Mutter",
+                tooltipEhepraegend: "Da Ehegattenunterhalt berechnet wird, nimmt der Rechner an, dass dieser Mehrbedarf eheprägend ist und voll einkommensmindernd wirkt."
+
             },
             results: {
                 step1Title: "1. Bereinigtes Einkommen",
                 step1Father: "Vater",
                 step1Mother: "Mutter",
-                step1DtBase: "Einstufung DT (Isoliert)",
+                step1DtBase: "Start-Gruppe DT (Isoliert)",
+                step1DtFinal: "Nach BKB-Prüfung",
 
                 step2Title: "2. Kindesunterhalt (Haftung & Ausgleich)",
                 step2Desc: "Berechnung der theoretischen Haftung, Spitzabrechnung des Mehrbedarfs und finale Verrechnung im Wechselmodell.",
@@ -121,6 +124,7 @@
                 totalLiability: "Gesamte Haftungslast",
                 ownDirectPayments: "Abzüglich eigenem Mehrbedarf",
                 uncoveredRest: "Restpflicht",
+                bkbDowngrade: "Herabstufung wegen BKB",
 
                 // Offsetting
                 offsetExplanation: "Verrechnung & Ausgleichszahlung im Wechselmodell",
@@ -156,6 +160,7 @@
                 subTitle: "Paritätisches Wechselmodell",
                 sec1: "I. Ermittlung des bereinigten Nettoeinkommens",
                 sec1Total: "Nettoeinkommen gesamt",
+                sec1Employment: "Davon aus Erwerb",
                 sec1Exp: "Abzüglich Berufsaufwand",
                 sec1Debt: "Abzüglich Schulden / Sonstiges",
                 sec1Net: "Bereinigtes Nettoeinkommen",
@@ -196,40 +201,61 @@
             "2024": {
                 kindergeld: 250.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
                 dtGroups: [
-                    { min: 0, max: 2100, vals: [480, 551, 645, 689] }, { min: 2101, max: 2500, vals: [504, 579, 678, 724] },
-                    { min: 2501, max: 2900, vals: [528, 607, 710, 758] }, { min: 2901, max: 3300, vals: [552, 634, 742, 793] },
-                    { min: 3301, max: 3700, vals: [576, 662, 774, 827] }, { min: 3701, max: 4100, vals: [615, 706, 826, 882] },
-                    { min: 4101, max: 4500, vals: [653, 750, 878, 938] }, { min: 4501, max: 4900, vals: [692, 794, 929, 993] },
-                    { min: 4901, max: 5300, vals: [730, 838, 981, 1048] }, { min: 5301, max: 5700, vals: [768, 882, 1032, 1103] },
-                    { min: 5701, max: 6400, vals: [807, 926, 1084, 1158] }, { min: 6401, max: 7200, vals: [845, 970, 1136, 1213] },
-                    { min: 7201, max: 8000, vals: [884, 1014, 1187, 1268] }, { min: 8001, max: 9700, vals: [922, 1058, 1239, 1323] },
-                    { min: 9701, max: 99999, vals: [960, 1102, 1290, 1378] }
+                    { min: 0, max: 2100, vals: [480, 551, 645, 689], bkb: 1450 },
+                    { min: 2101, max: 2500, vals: [504, 579, 678, 724], bkb: 1750 },
+                    { min: 2501, max: 2900, vals: [528, 607, 710, 758], bkb: 1850 },
+                    { min: 2901, max: 3300, vals: [552, 634, 742, 793], bkb: 1950 },
+                    { min: 3301, max: 3700, vals: [576, 662, 774, 827], bkb: 2050 },
+                    { min: 3701, max: 4100, vals: [615, 706, 826, 882], bkb: 2150 },
+                    { min: 4101, max: 4500, vals: [653, 750, 878, 938], bkb: 2250 },
+                    { min: 4501, max: 4900, vals: [692, 794, 929, 993], bkb: 2350 },
+                    { min: 4901, max: 5300, vals: [730, 838, 981, 1048], bkb: 2450 },
+                    { min: 5301, max: 5700, vals: [768, 882, 1032, 1103], bkb: 2550 },
+                    { min: 5701, max: 6400, vals: [807, 926, 1084, 1158], bkb: 2850 },
+                    { min: 6401, max: 7200, vals: [845, 970, 1136, 1213], bkb: 3250 },
+                    { min: 7201, max: 8200, vals: [884, 1014, 1187, 1268], bkb: 3750 },
+                    { min: 8201, max: 9700, vals: [922, 1058, 1239, 1323], bkb: 4350 },
+                    { min: 9701, max: 99999, vals: [960, 1102, 1290, 1378], bkb: 5050 }
                 ]
             },
             "2025": {
                 kindergeld: 255.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
                 dtGroups: [
-                    { min: 0, max: 2100, vals: [482, 554, 649, 693] }, { min: 2101, max: 2500, vals: [507, 582, 682, 728] },
-                    { min: 2501, max: 2900, vals: [531, 610, 714, 763] }, { min: 2901, max: 3300, vals: [555, 638, 747, 797] },
-                    { min: 3301, max: 3700, vals: [579, 665, 779, 832] }, { min: 3701, max: 4100, vals: [617, 710, 831, 888] },
-                    { min: 4101, max: 4500, vals: [656, 754, 883, 943] }, { min: 4501, max: 4900, vals: [695, 798, 935, 998] },
-                    { min: 4901, max: 5300, vals: [733, 843, 987, 1054] }, { min: 5301, max: 5700, vals: [772, 887, 1039, 1109] },
-                    { min: 5701, max: 6400, vals: [810, 931, 1091, 1165] }, { min: 6401, max: 7200, vals: [849, 976, 1143, 1220] },
-                    { min: 7201, max: 8200, vals: [887, 1020, 1195, 1276] }, { min: 8201, max: 9700, vals: [926, 1064, 1247, 1331] },
-                    { min: 9701, max: 99999, vals: [964, 1108, 1298, 1386] }
+                    { min: 0, max: 2100, vals: [482, 554, 649, 693], bkb: 1450 },
+                    { min: 2101, max: 2500, vals: [507, 582, 682, 728], bkb: 1750 },
+                    { min: 2501, max: 2900, vals: [531, 610, 714, 763], bkb: 1850 },
+                    { min: 2901, max: 3300, vals: [555, 638, 747, 797], bkb: 1950 },
+                    { min: 3301, max: 3700, vals: [579, 665, 779, 832], bkb: 2050 },
+                    { min: 3701, max: 4100, vals: [617, 710, 831, 888], bkb: 2150 },
+                    { min: 4101, max: 4500, vals: [656, 754, 883, 943], bkb: 2250 },
+                    { min: 4501, max: 4900, vals: [695, 798, 935, 998], bkb: 2350 },
+                    { min: 4901, max: 5300, vals: [733, 843, 987, 1054], bkb: 2450 },
+                    { min: 5301, max: 5700, vals: [772, 887, 1039, 1109], bkb: 2550 },
+                    { min: 5701, max: 6400, vals: [810, 931, 1091, 1165], bkb: 2850 },
+                    { min: 6401, max: 7200, vals: [849, 976, 1143, 1220], bkb: 3250 },
+                    { min: 7201, max: 8200, vals: [887, 1020, 1195, 1276], bkb: 3750 },
+                    { min: 8201, max: 9700, vals: [926, 1064, 1247, 1331], bkb: 4350 },
+                    { min: 9701, max: 99999, vals: [964, 1108, 1298, 1386], bkb: 5050 }
                 ]
             },
             "2026": {
                 kindergeld: 259.00, sbAngemessen: 1750.00, sbNotwendig: 1450.00, sbNotwendigNichtErwerb: 1200.00, sbEhegatte: 1600.00, sbEhegatteNichtErwerb: 1475.00,
                 dtGroups: [
-                    { min: 0, max: 2100, vals: [486, 558, 653, 698] }, { min: 2101, max: 2500, vals: [511, 586, 686, 733] },
-                    { min: 2501, max: 2900, vals: [535, 614, 719, 768] }, { min: 2901, max: 3300, vals: [559, 642, 751, 803] },
-                    { min: 3301, max: 3700, vals: [584, 670, 784, 838] }, { min: 3701, max: 4100, vals: [623, 715, 836, 894] },
-                    { min: 4101, max: 4500, vals: [661, 759, 889, 950] }, { min: 4501, max: 4900, vals: [700, 804, 941, 1006] },
-                    { min: 4901, max: 5300, vals: [739, 849, 993, 1061] }, { min: 5301, max: 5700, vals: [778, 893, 1045, 1117] },
-                    { min: 5701, max: 6400, vals: [817, 938, 1098, 1173] }, { min: 6401, max: 7200, vals: [856, 983, 1150, 1229] },
-                    { min: 7201, max: 8000, vals: [895, 1027, 1202, 1285] }, { min: 8001, max: 9700, vals: [934, 1072, 1254, 1341] },
-                    { min: 9701, max: 99999, vals: [972, 1116, 1306, 1396] }
+                    { min: 0, max: 2100, vals: [486, 558, 653, 698], bkb: 1450 },
+                    { min: 2101, max: 2500, vals: [511, 586, 686, 733], bkb: 1750 },
+                    { min: 2501, max: 2900, vals: [535, 614, 719, 768], bkb: 1850 },
+                    { min: 2901, max: 3300, vals: [559, 642, 751, 803], bkb: 1950 },
+                    { min: 3301, max: 3700, vals: [584, 670, 784, 838], bkb: 2050 },
+                    { min: 3701, max: 4100, vals: [623, 715, 836, 894], bkb: 2150 },
+                    { min: 4101, max: 4500, vals: [661, 759, 889, 950], bkb: 2250 },
+                    { min: 4501, max: 4900, vals: [700, 804, 941, 1006], bkb: 2350 },
+                    { min: 4901, max: 5300, vals: [739, 849, 993, 1061], bkb: 2450 },
+                    { min: 5301, max: 5700, vals: [778, 893, 1045, 1117], bkb: 2550 },
+                    { min: 5701, max: 6400, vals: [817, 938, 1098, 1173], bkb: 2850 },
+                    { min: 6401, max: 7200, vals: [856, 983, 1150, 1229], bkb: 3250 },
+                    { min: 7201, max: 8200, vals: [895, 1027, 1202, 1285], bkb: 3750 },
+                    { min: 8201, max: 9700, vals: [934, 1072, 1254, 1341], bkb: 4350 },
+                    { min: 9701, max: 99999, vals: [972, 1116, 1306, 1396], bkb: 5050 }
                 ]
             }
         };
@@ -324,8 +350,8 @@
                 const numKinder = kinderArray.length;
 
                 // 1. Calculate adjusted net incomes (Bereinigtes Nettoeinkommen)
-                const vaterErwerbActive = vaterErwerbstaetig ? (mitEhegattenunterhalt ? Math.min(vaterDavonErwerb, vaterNetto) : vaterNetto) : 0;
-                const mutterErwerbActive = mutterErwerbstaetig ? (mitEhegattenunterhalt ? Math.min(mutterDavonErwerb, mutterNetto) : mutterNetto) : 0;
+                const vaterErwerbActive = vaterErwerbstaetig ? Math.min(vaterDavonErwerb, vaterNetto) : 0;
+                const mutterErwerbActive = mutterErwerbstaetig ? Math.min(mutterDavonErwerb, mutterNetto) : 0;
 
                 const vaterNettoErwerb = Math.max(0, this.round2(vaterErwerbActive - vaterBerufsaufwand));
                 const vaterVorSchulden = Math.max(0, this.round2(vaterNetto - (vaterErwerbActive - vaterNettoErwerb)));
@@ -742,14 +768,14 @@
             // Input parsing & validation
             const vNettoVal = parseNum(vaterNetto);
             const vErwerbValRaw = vaterErwerbstaetig ? parseNum(vaterDavonErwerb) : 0;
-            const vErwerbVal = vaterErwerbstaetig ? Math.min(vNettoVal, Math.max(0, mitEhegattenunterhalt ? vErwerbValRaw : vNettoVal)) : 0;
+            const vErwerbVal = vaterErwerbstaetig ? Math.min(vNettoVal, Math.max(0, vErwerbValRaw)) : 0;
             const calculatedVaterPauschale = Math.min(150, Math.round((vErwerbVal * 0.05) * 100) / 100);
             const vAufwandVal = vaterPauschaleAktiv ? calculatedVaterPauschale : parseNum(vaterBerufsaufwand);
             const vSchuldenVal = parseNum(vaterSchulden);
 
             const mNettoVal = parseNum(mutterNetto);
             const mErwerbValRaw = mutterErwerbstaetig ? parseNum(mutterDavonErwerb) : 0;
-            const mErwerbVal = mutterErwerbstaetig ? Math.min(mNettoVal, Math.max(0, mitEhegattenunterhalt ? mErwerbValRaw : mNettoVal)) : 0;
+            const mErwerbVal = mutterErwerbstaetig ? Math.min(mNettoVal, Math.max(0, mErwerbValRaw)) : 0;
             const calculatedMutterPauschale = Math.min(150, Math.round((mErwerbVal * 0.05) * 100) / 100);
             const mAufwandVal = mutterPauschaleAktiv ? calculatedMutterPauschale : parseNum(mutterBerufsaufwand);
             const mSchuldenVal = parseNum(mutterSchulden);
@@ -908,7 +934,7 @@
                                         </div>
                                         <div className="space-y-3">
                                             <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.netIncome}</label><input type="text" inputMode="decimal" value={vaterNetto} onChange={e => setVaterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-blue-500 ${parseNum(vaterNetto) < 0 ? 'border-red-400' : ''}`} /></div>
-                                            {mitEhegattenunterhalt && vaterErwerbstaetig && (
+                                            {vaterErwerbstaetig && (
                                                 <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.ofWhichEmployment}</label><input type="text" inputMode="decimal" value={vaterDavonErwerb} onChange={e => setVaterDavonErwerb(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-blue-500" /></div>
                                             )}
                                             <div>
@@ -945,7 +971,7 @@
                                         </div>
                                         <div className="space-y-3">
                                             <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.netIncome}</label><input type="text" inputMode="decimal" value={mutterNetto} onChange={e => setMutterNetto(e.target.value)} className={`w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-pink-500 ${parseNum(mutterNetto) < 0 ? 'border-red-400' : ''}`} /></div>
-                                            {mitEhegattenunterhalt && mutterErwerbstaetig && (
+                                            {mutterErwerbstaetig && (
                                                 <div><label className="block text-xs font-semibold text-slate-600 uppercase">{TEXTS.inputs.ofWhichEmployment}</label><input type="text" inputMode="decimal" value={mutterDavonErwerb} onChange={e => setMutterDavonErwerb(e.target.value)} className="w-full mt-1 p-2 bg-slate-50 border border-slate-300 rounded-sm text-sm focus:ring-1 focus:ring-pink-500" /></div>
                                             )}
                                             <div>
@@ -993,10 +1019,30 @@
                                                         <div className="grid grid-cols-2 gap-3 mt-4">
                                                             <div>
                                                                 <label className="block text-[10px] font-semibold text-blue-700 uppercase mb-1">{TEXTS.children.extraNeedFather}</label>
+                                                                <div className="flex items-start gap-1 mb-1 relative group">
+                                                                    <label className="block text-[10px] font-semibold text-blue-700 uppercase">{TEXTS.children.extraNeedFather}</label>
+                                                                    {mitEhegattenunterhalt && (
+                                                                        <span className="text-blue-500 text-[11px] cursor-help shrink-0">ⓘ
+                                                                            <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 w-48 p-2 bg-slate-800 text-white text-[10px] rounded shadow-lg z-50 normal-case font-normal leading-tight">
+                                                                                {TEXTS.children.tooltipEhepraegend}
+                                                                            </div>
+                                                                        </span>
+                                                                    )}
+                                                                </div>
                                                                 <input type="text" inputMode="decimal" value={kind.mehrbedarfVater} onChange={e => updateKind(idx, 'mehrbedarfVater', e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 text-sm" />
                                                             </div>
                                                             <div>
                                                                 <label className="block text-[10px] font-semibold text-pink-700 uppercase mb-1">{TEXTS.children.extraNeedMother}</label>
+                                                                <div className="flex items-start gap-1 mb-1 relative group">
+                                                                    <label className="block text-[10px] font-semibold text-pink-700 uppercase">{TEXTS.children.extraNeedMother}</label>
+                                                                    {mitEhegattenunterhalt && (
+                                                                        <span className="text-pink-500 text-[11px] cursor-help shrink-0">ⓘ
+                                                                            <div className="hidden group-hover:block absolute bottom-full right-0 md:left-0 mb-2 w-48 p-2 bg-slate-800 text-white text-[10px] rounded shadow-lg z-50 normal-case font-normal leading-tight">
+                                                                                {TEXTS.children.tooltipEhepraegend}
+                                                                            </div>
+                                                                        </span>
+                                                                    )}
+                                                                </div>
                                                                 <input type="text" inputMode="decimal" value={kind.mehrbedarfMutter} onChange={e => updateKind(idx, 'mehrbedarfMutter', e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-sm focus:ring-1 focus:ring-pink-500 text-sm" />
                                                             </div>
                                                         </div>
@@ -1323,6 +1369,11 @@
                                         <td className="py-1">{TEXTS.print.sec1Total}</td>
                                         <td className="py-1 text-right">{fmt(Math.max(0, parseNum(vaterNetto)))}</td>
                                         <td className="py-1 text-right">{fmt(Math.max(0, parseNum(mutterNetto)))}</td>
+                                    </tr>
+                                    <tr className="py-1">
+                                        <td className="py-1 pl-4">↳ {TEXTS.print.sec1Employment}</td>
+                                        <td className="py-1 text-right">{fmt(vErwerbVal)}</td>
+                                        <td className="py-1 text-right">{fmt(mErwerbVal)}</td>
                                     </tr>
                                     <tr>
                                         <td className="py-1">{TEXTS.print.sec1Exp}</td>
