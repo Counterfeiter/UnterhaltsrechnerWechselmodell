@@ -38,6 +38,103 @@
         const { useState, useMemo, useRef, useEffect } = React;
 
         // ==========================================
+        // MODULE: VALIDATION (Unittest)
+        // ==========================================
+        // Global interceptor for CSV uploads to extract validation targets
+        const originalReadAsText = FileReader.prototype.readAsText;
+        FileReader.prototype.readAsText = function (file, encoding) {
+            this.addEventListener('load', (e) => {
+                const text = e.target.result;
+                if (typeof text === 'string' && text.includes('expected_')) {
+                    const lines = text.split('\n');
+                    const newValidation = {};
+                    lines.forEach(line => {
+                        const parts = line.split(';');
+                        if (parts.length >= 2) {
+                            const key = parts[0].trim();
+                            const val = parts[1].trim();
+                            if (key.startsWith('expected_')) {
+                                newValidation[key] = parseFloat(val.replace(',', '.'));
+                            }
+                        }
+                    });
+                    window.__validationTargets = newValidation;
+                } else if (typeof text === 'string') {
+                    window.__validationTargets = {}; // Reset on normal CSV
+                }
+            });
+            originalReadAsText.call(this, file, encoding);
+        };
+
+        // Validation Panel Component
+        const ValidationPanel = ({ expected, calc }) => {
+            if (!expected || Object.keys(expected).length === 0) return null;
+
+            const getActualValue = (key) => {
+                if (!calc) return 0;
+                switch (key) {
+                    case 'expected_bereinigtesNettoVater': return calc.vaterBereinigt || 0;
+                    case 'expected_bereinigtesNettoMutter': return calc.mutterBereinigt || 0;
+                    case 'expected_ehegattenUnterhalt': return Math.abs(calc.ehegattenUnterhaltRaw || 0);
+                    case 'expected_gesamtZahlung': return Math.abs(calc.gesamtZahlungRaw || 0);
+                    default:
+                        if (key.startsWith('expected_zahlbetragKind')) {
+                            const idx = parseInt(key.replace('expected_zahlbetragKind', ''), 10);
+                            if (calc.auswertungenKinder && calc.auswertungenKinder[idx]) {
+                                return Math.abs(calc.auswertungenKinder[idx].ausgleichRaw || 0);
+                            }
+                        }
+                        return 0;
+                }
+            };
+
+            const fmtAbs = (val) => {
+                if (val === undefined || val === null || isNaN(val)) return "0,00 €";
+                return Math.abs(val).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+            };
+
+            return (
+                <div className="bg-white p-6 md:p-8 rounded-md shadow-sm border-2 border-dashed border-slate-300 text-slate-900 mt-8 print:hidden">
+                    <h2 className="text-xl font-bold mb-4 uppercase tracking-wide border-b-2 border-slate-300 pb-2">Validierungs-Ergebnisse (Unittest)</h2>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left border-collapse">
+                            <thead className="bg-slate-100 text-slate-700">
+                                <tr>
+                                    <th className="p-3 font-semibold border-b border-slate-300">Geprüfter Wert</th>
+                                    <th className="p-3 font-semibold text-right border-b border-slate-300">Erwartet (CSV)</th>
+                                    <th className="p-3 font-semibold text-right border-b border-slate-300">Berechnet (App)</th>
+                                    <th className="p-3 font-semibold text-center border-b border-slate-300">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {Object.entries(expected).map(([key, expectedVal]) => {
+                                    const actualVal = getActualValue(key);
+                                    const diff = Math.abs(actualVal - expectedVal);
+                                    const passed = diff <= 0.05; // 5 Cent tolerance
+
+                                    return (
+                                        <tr key={key} className="border-b border-slate-200 hover:bg-slate-50">
+                                            <td className="p-3 font-mono text-xs text-slate-600">{key.replace('expected_', '')}</td>
+                                            <td className="p-3 text-right">{fmtAbs(expectedVal)}</td>
+                                            <td className="p-3 text-right">{fmtAbs(actualVal)}</td>
+                                            <td className="p-3 text-center">
+                                                {passed ? (
+                                                    <span className="inline-block px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-bold">Bestanden</span>
+                                                ) : (
+                                                    <span className="inline-block px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">Fehlgeschlagen</span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
         // MODULE: DICTIONARY (i18n & Single Source)
         // ==========================================
         const TEXTS = {
@@ -1362,6 +1459,8 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            {/* Validation Panel Instance */}
+                                            <ValidationPanel expected={window.__validationTargets || {}} calc={calc} />
                                         </div> {/* End of error opacity wrapper */}
                                     </div> {/* End of OUTPUTS SECTION lg:col-span-3 */}
                                 </div>
