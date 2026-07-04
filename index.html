@@ -175,6 +175,7 @@
                 sec2LiabDesc: "Aufteilung des Bedarfs, Kappungsgrenzen und Abzug bereits geleisteter Direktzahlungen (Mehrbedarf).",
                 sec2Phase: "Phase",
                 sec2Offset: "3. Ausgleichszahlung im Wechselmodell",
+                sec2OffsetForm: "Formel: (Restpflicht V - Restpflicht M +/- volles Kindergeld) / 2",
 
                 sec3: "Berechnung Ehegattenunterhalt",
                 sec3Income: "1. Unterhaltsrelevantes Einkommen",
@@ -196,6 +197,7 @@
 
         // ==========================================
         // MODULE: DATA & CONSTANTS
+        // Corrected income groups and added BKB values 
         // ==========================================
         const UNTERHALTS_DATEN = {
             "2024": {
@@ -322,7 +324,6 @@
         const UnterhaltsEngine = {
             round2: (num) => Math.round((num + Number.EPSILON) * 100) / 100,
 
-            // Determines the group in the Düsseldorfer Tabelle based on income and shifts
             getDtBase: (income, dtGroups, shift = 0) => {
                 let baseIndex = dtGroups.findIndex(g => income >= g.min && income <= g.max);
                 if (baseIndex === -1) baseIndex = dtGroups.length - 1;
@@ -363,7 +364,6 @@
 
                 const summeBereinigt = this.round2(vaterBereinigt + mutterBereinigt);
 
-                // Dynamic Shift calculation for base tables (Höhergruppierung)
                 let numDepVater = numKinder;
                 let numDepMutter = numKinder;
 
@@ -375,125 +375,150 @@
                 const shiftVater = 2 - numDepVater;
                 const shiftMutter = 2 - numDepMutter;
 
-                // 2. Base table values (DT Groups)
                 const dtGesamt = this.getDtBase(summeBereinigt, data.dtGroups, 0);
-                const dtVater = this.getDtBase(vaterBereinigt, data.dtGroups, shiftVater);
-                const dtMutter = this.getDtBase(mutterBereinigt, data.dtGroups, shiftMutter);
+                const dtVaterInitial = this.getDtBase(vaterBereinigt, data.dtGroups, shiftVater);
+                const dtMutterInitial = this.getDtBase(mutterBereinigt, data.dtGroups, shiftMutter);
 
+                let currentGrpVater = dtVaterInitial.gruppe;
+                let currentGrpMutter = dtMutterInitial.gruppe;
+
+                let finalAuswertungen = [];
+                let praegKindesunterhaltVater = 0;
+                let praegKindesunterhaltMutter = 0;
                 let bedarfGesamtBeide = 0;
-                let auswertungenKinder = [];
 
-                // 3. Evaluate total needs per child
-                kinderArray.forEach(k => {
+                // Konstante Basisparameter 
+                const baseKinder = kinderArray.map(k => {
                     const abzug = k.alter === 3 ? valKindergeld : valKindergeld / 2;
                     const gesamtMehrbedarf = k.mehrbedarfVater + k.mehrbedarfMutter;
-
-                    // Combined Need
                     const bedarf = Math.max(0, this.round2(dtGesamt.vals[k.alter] + gesamtMehrbedarf - abzug));
                     bedarfGesamtBeide = this.round2(bedarfGesamtBeide + bedarf);
-
-                    // Isolated Maximum Need per parent (Residenzmodell limits)
-                    const maxVater = Math.max(0, this.round2(dtVater.vals[k.alter] + gesamtMehrbedarf - abzug));
-                    const maxMutter = Math.max(0, this.round2(dtMutter.vals[k.alter] + gesamtMehrbedarf - abzug));
-
-                    auswertungenKinder.push({
-                        ...k,
-                        abzug,
-                        dtWertGesamt: dtGesamt.vals[k.alter],
-                        gesamtMehrbedarf,
-                        bedarfGesamt: bedarf,
-                        maxVater,
-                        maxMutter
-                    });
+                    return { ...k, abzug, gesamtMehrbedarf, bedarfGesamt: bedarf, dtWertGesamt: dtGesamt.vals[k.alter] };
                 });
 
-                // 4. Calculate distributions and caps (Strict 4-Phase Logic)
                 const vaterVerteilungsmasse = Math.max(0, this.round2(vaterBereinigt - sbAngemessen));
                 const mutterVerteilungsmasse = Math.max(0, this.round2(mutterBereinigt - sbAngemessen));
-
                 const vaterAbsolutVerfuegbar = Math.max(0, this.round2(vaterBereinigt - sbNotwendigVater));
                 const mutterAbsolutVerfuegbar = Math.max(0, this.round2(mutterBereinigt - sbNotwendigMutter));
 
-                auswertungenKinder = auswertungenKinder.map(k => {
-                    // Calculate proportional distribution mass per child (BGH FamRZ 2002, 815)
-                    // If fully capable: deduct other children's needs. If not: proportional share.
-                    let massVaterForK = 0;
-                    if (vaterVerteilungsmasse >= bedarfGesamtBeide) {
-                        const otherChildrenNeed = bedarfGesamtBeide - k.bedarfGesamt;
-                        massVaterForK = Math.max(0, vaterVerteilungsmasse - otherChildrenNeed);
-                    } else {
-                        massVaterForK = bedarfGesamtBeide > 0 ? (k.bedarfGesamt * vaterVerteilungsmasse / bedarfGesamtBeide) : 0;
+                // BKB Iteration Loop
+                let iterationCount = 0;
+                while (iterationCount < 15) {
+                    iterationCount++;
+
+                    const valsV = data.dtGroups[currentGrpVater - 1].vals;
+                    const bkbV = data.dtGroups[currentGrpVater - 1].bkb || 1450;
+                    const valsM = data.dtGroups[currentGrpMutter - 1].vals;
+                    const bkbM = data.dtGroups[currentGrpMutter - 1].bkb || 1450;
+
+                    let currentAuswertungen = baseKinder.map(k => {
+                        const maxVater = Math.max(0, this.round2(valsV[k.alter] + k.gesamtMehrbedarf - k.abzug));
+                        const maxMutter = Math.max(0, this.round2(valsM[k.alter] + k.gesamtMehrbedarf - k.abzug));
+
+                        // Phase A
+                        let massVaterForK = 0;
+                        if (vaterVerteilungsmasse >= bedarfGesamtBeide) {
+                            const otherChildrenNeed = bedarfGesamtBeide - k.bedarfGesamt;
+                            massVaterForK = Math.max(0, vaterVerteilungsmasse - otherChildrenNeed);
+                        } else {
+                            massVaterForK = bedarfGesamtBeide > 0 ? (k.bedarfGesamt * vaterVerteilungsmasse / bedarfGesamtBeide) : 0;
+                        }
+
+                        let massMutterForK = 0;
+                        if (mutterVerteilungsmasse >= bedarfGesamtBeide) {
+                            const otherChildrenNeed = bedarfGesamtBeide - k.bedarfGesamt;
+                            massMutterForK = Math.max(0, mutterVerteilungsmasse - otherChildrenNeed);
+                        } else {
+                            massMutterForK = bedarfGesamtBeide > 0 ? (k.bedarfGesamt * mutterVerteilungsmasse / bedarfGesamtBeide) : 0;
+                        }
+
+                        const totalMassForK = massVaterForK + massMutterForK;
+                        const theoQuoteVater = totalMassForK > 0 ? this.round2(k.bedarfGesamt * (massVaterForK / totalMassForK)) : 0;
+                        const theoQuoteMutter = totalMassForK > 0 ? this.round2(k.bedarfGesamt * (massMutterForK / totalMassForK)) : 0;
+
+                        const anteilVaterAbsolut = bedarfGesamtBeide > 0 ? this.round2(vaterAbsolutVerfuegbar * (k.bedarfGesamt / bedarfGesamtBeide)) : 0;
+                        const anteilMutterAbsolut = bedarfGesamtBeide > 0 ? this.round2(mutterAbsolutVerfuegbar * (k.bedarfGesamt / bedarfGesamtBeide)) : 0;
+
+                        // Phase B (Isolierte Kappung)
+                        const capIsoliertVater = Math.min(theoQuoteVater, maxVater);
+                        const kappungIsoliertVater = this.round2(capIsoliertVater - theoQuoteVater);
+
+                        const capIsoliertMutter = Math.min(theoQuoteMutter, maxMutter);
+                        const kappungIsoliertMutter = this.round2(capIsoliertMutter - theoQuoteMutter);
+
+                        // Phase C: Capping by Absolute Capability (Leistungsfähigkeit)
+                        const capLeistungVater = Math.min(capIsoliertVater, anteilVaterAbsolut);
+                        const kappungLeistungVater = this.round2(capLeistungVater - capIsoliertVater);
+
+                        const capLeistungMutter = Math.min(capIsoliertMutter, anteilMutterAbsolut);
+                        const kappungLeistungMutter = this.round2(capLeistungMutter - capIsoliertMutter);
+
+                        // Phase D: Substitute Liability (Ersatzhaftung)
+                        const shortfallVater = Math.abs(kappungLeistungVater);
+                        const shortfallMutter = Math.abs(kappungLeistungMutter);
+
+                        const restKapazitaetVater = Math.max(0, this.round2(Math.min(anteilVaterAbsolut, maxVater) - capLeistungVater));
+                        const restKapazitaetMutter = Math.max(0, this.round2(Math.min(anteilMutterAbsolut, maxMutter) - capLeistungMutter));
+
+                        const ersatzVater = Math.min(shortfallMutter, restKapazitaetVater);
+                        const ersatzMutter = Math.min(shortfallVater, restKapazitaetMutter);
+
+                        // Final total liability per parent
+                        const haftungVater = this.round2(capLeistungVater + ersatzVater);
+                        const haftungMutter = this.round2(capLeistungMutter + ersatzMutter);
+
+                        // Spitzabrechnung (Deducting direct payments for Mehrbedarf)
+                        const restpflichtVater = this.round2(haftungVater - k.mehrbedarfVater);
+                        const restpflichtMutter = this.round2(haftungMutter - k.mehrbedarfMutter);
+
+                        // Final Equalization Calculation
+                        const kgVorzeichen = kgEmpfaenger === 'Vater' ? 1 : -1;
+                        const ausgleichRaw = this.round2((restpflichtVater - restpflichtMutter + (valKindergeld * kgVorzeichen)) / 2);
+
+                        return {
+                            ...k, maxVater, maxMutter,
+                            theoQuoteVater, theoQuoteMutter,
+                            kappungIsoliertVater, kappungIsoliertMutter,
+                            kappungLeistungVater, kappungLeistungMutter,
+                            ersatzVater, ersatzMutter,
+                            haftungVater, haftungMutter,
+                            restpflichtVater, restpflichtMutter,
+                            ausgleichRaw
+                        };
+                    });
+
+                    praegKindesunterhaltVater = this.round2(currentAuswertungen.reduce((sum, k) => sum + k.haftungVater, 0));
+                    praegKindesunterhaltMutter = this.round2(currentAuswertungen.reduce((sum, k) => sum + k.haftungMutter, 0));
+
+                    // BKB Kontroll-Prüfung
+                    let dropV = currentGrpVater > 1 && this.round2(vaterBereinigt - praegKindesunterhaltVater) < bkbV;
+                    let dropM = currentGrpMutter > 1 && this.round2(mutterBereinigt - praegKindesunterhaltMutter) < bkbM;
+
+                    if (!dropV && !dropM) {
+                        finalAuswertungen = currentAuswertungen;
+                        break;
                     }
 
-                    let massMutterForK = 0;
-                    if (mutterVerteilungsmasse >= bedarfGesamtBeide) {
-                        const otherChildrenNeed = bedarfGesamtBeide - k.bedarfGesamt;
-                        massMutterForK = Math.max(0, mutterVerteilungsmasse - otherChildrenNeed);
-                    } else {
-                        massMutterForK = bedarfGesamtBeide > 0 ? (k.bedarfGesamt * mutterVerteilungsmasse / bedarfGesamtBeide) : 0;
-                    }
+                    if (dropV) currentGrpVater--;
+                    if (dropM) currentGrpMutter--;
 
-                    const totalMassForK = massVaterForK + massMutterForK;
+                    // Fallback
+                    if (iterationCount === 14) finalAuswertungen = currentAuswertungen;
+                }
 
-                    // Phase A: Theoretical Quota based on individual dynamic mass
-                    const theoQuoteVater = totalMassForK > 0 ? this.round2(k.bedarfGesamt * (massVaterForK / totalMassForK)) : 0;
-                    const theoQuoteMutter = totalMassForK > 0 ? this.round2(k.bedarfGesamt * (massMutterForK / totalMassForK)) : 0;
-
-                    const anteilVaterAbsolut = bedarfGesamtBeide > 0 ? this.round2(vaterAbsolutVerfuegbar * (k.bedarfGesamt / bedarfGesamtBeide)) : 0;
-                    const anteilMutterAbsolut = bedarfGesamtBeide > 0 ? this.round2(mutterAbsolutVerfuegbar * (k.bedarfGesamt / bedarfGesamtBeide)) : 0;
-
-                    // Phase B: Capping by Isolated View (Isolierte Betrachtung)
-                    const capIsoliertVater = Math.min(theoQuoteVater, k.maxVater);
-                    const kappungIsoliertVater = this.round2(capIsoliertVater - theoQuoteVater);
-
-                    const capIsoliertMutter = Math.min(theoQuoteMutter, k.maxMutter);
-                    const kappungIsoliertMutter = this.round2(capIsoliertMutter - theoQuoteMutter);
-
-                    // Phase C: Capping by Absolute Capability (Leistungsfähigkeit)
-                    const capLeistungVater = Math.min(capIsoliertVater, anteilVaterAbsolut);
-                    const kappungLeistungVater = this.round2(capLeistungVater - capIsoliertVater);
-
-                    const capLeistungMutter = Math.min(capIsoliertMutter, anteilMutterAbsolut);
-                    const kappungLeistungMutter = this.round2(capLeistungMutter - capIsoliertMutter);
-
-                    // Phase D: Substitute Liability (Ersatzhaftung)
-                    const shortfallVater = Math.abs(kappungLeistungVater);
-                    const shortfallMutter = Math.abs(kappungLeistungMutter);
-
-                    const restKapazitaetVater = Math.max(0, this.round2(Math.min(anteilVaterAbsolut, k.maxVater) - capLeistungVater));
-                    const restKapazitaetMutter = Math.max(0, this.round2(Math.min(anteilMutterAbsolut, k.maxMutter) - capLeistungMutter));
-
-                    const ersatzVater = Math.min(shortfallMutter, restKapazitaetVater);
-                    const ersatzMutter = Math.min(shortfallVater, restKapazitaetMutter);
-
-                    // Final total liability per parent
-                    const haftungVater = this.round2(capLeistungVater + ersatzVater);
-                    const haftungMutter = this.round2(capLeistungMutter + ersatzMutter);
-
-                    // Spitzabrechnung (Deducting direct payments for Mehrbedarf)
-                    const restpflichtVater = this.round2(haftungVater - k.mehrbedarfVater);
-                    const restpflichtMutter = this.round2(haftungMutter - k.mehrbedarfMutter);
-
-                    // Final Equalization Calculation
-                    const kgVorzeichen = kgEmpfaenger === 'Vater' ? 1 : -1;
-                    const ausgleichRaw = this.round2((restpflichtVater - restpflichtMutter + (valKindergeld * kgVorzeichen)) / 2);
-
+                // Kalkuliere visuelle Differenz für das UI (Initial vs Final)
+                finalAuswertungen = finalAuswertungen.map(k => {
+                    const initialMaxV = Math.max(0, this.round2(dtVaterInitial.vals[k.alter] + k.gesamtMehrbedarf - k.abzug));
+                    const initialMaxM = Math.max(0, this.round2(dtMutterInitial.vals[k.alter] + k.gesamtMehrbedarf - k.abzug));
                     return {
                         ...k,
-                        theoQuoteVater, theoQuoteMutter,
-                        kappungIsoliertVater, kappungIsoliertMutter,
-                        kappungLeistungVater, kappungLeistungMutter,
-                        ersatzVater, ersatzMutter,
-                        haftungVater, haftungMutter,
-                        restpflichtVater, restpflichtMutter,
-                        ausgleichRaw
+                        initialMaxV, initialMaxM,
+                        bkbAbzugV: this.round2(initialMaxV - k.maxVater),
+                        bkbAbzugM: this.round2(initialMaxM - k.maxMutter)
                     };
                 });
 
-                // Spousal support needs to be calculated based on the FULL liability (haftung)
-                const praegKindesunterhaltVater = this.round2(auswertungenKinder.reduce((sum, k) => sum + k.haftungVater, 0));
-                const praegKindesunterhaltMutter = this.round2(auswertungenKinder.reduce((sum, k) => sum + k.haftungMutter, 0));
-                const gesamtAusgleichRaw = this.round2(auswertungenKinder.reduce((sum, k) => sum + k.ausgleichRaw, 0));
+                const gesamtAusgleichRaw = this.round2(finalAuswertungen.reduce((sum, k) => sum + k.ausgleichRaw, 0));
 
                 // 5. Spousal support calculation
                 const einkommenNachKindVater = this.round2(vaterBereinigt - praegKindesunterhaltVater);
@@ -520,15 +545,13 @@
                 }
 
                 const gesamtZahlungRaw = this.round2(gesamtAusgleichRaw + ehegattenUnterhaltRaw);
-
-                // 6. Capability check
                 const restVater = this.round2(einkommenNachKindVater - ehegattenUnterhaltRaw);
                 const restMutter = this.round2(einkommenNachKindMutter + ehegattenUnterhaltRaw);
 
                 return {
                     vaterBereinigt, mutterBereinigt, summeBereinigt,
-                    dtGesamt, dtVater, dtMutter,
-                    bedarfGesamtBeide, auswertungenKinder,
+                    dtGesamt, dtVaterInitial, dtMutterInitial, currentGrpVater, currentGrpMutter,
+                    bedarfGesamtBeide, auswertungenKinder: finalAuswertungen,
                     praegKindesunterhaltVater, praegKindesunterhaltMutter,
                     gesamtAusgleichRaw,
                     einkommenNachKindVater, einkommenNachKindMutter,
@@ -577,7 +600,6 @@
             const [toastMessage, setToastMessage] = useState("");
             const fileInputRef = useRef(null);
 
-            // Decode URL parameters on mount
             useEffect(() => {
                 const params = new URLSearchParams(window.location.search);
                 const dataParam = params.get('data');
@@ -765,7 +787,6 @@
             const handleDragLeave = (e) => { e.preventDefault(); setIsDragging(false); };
             const handleDrop = (e) => { e.preventDefault(); setIsDragging(false); if (e.dataTransfer.files && e.dataTransfer.files[0]) processCSV(e.dataTransfer.files[0]); };
 
-            // Input parsing & validation
             const vNettoVal = parseNum(vaterNetto);
             const vErwerbValRaw = vaterErwerbstaetig ? parseNum(vaterDavonErwerb) : 0;
             const vErwerbVal = vaterErwerbstaetig ? Math.min(vNettoVal, Math.max(0, vErwerbValRaw)) : 0;
@@ -783,9 +804,6 @@
             const showVaterAufwandWarning = !vaterPauschaleAktiv && vaterErwerbstaetig && vAufwandVal > calculatedVaterPauschale;
             const showMutterAufwandWarning = !mutterPauschaleAktiv && mutterErwerbstaetig && mAufwandVal > calculatedMutterPauschale;
 
-            // Execute engine calculations
-
-            // Check all text inputs for invalid characters (letters, etc.)
             const hasInputError = ![
                 vaterNetto, vaterDavonErwerb, vaterBerufsaufwand, vaterSchulden,
                 mutterNetto, mutterDavonErwerb, mutterBerufsaufwand, mutterSchulden,
@@ -830,7 +848,6 @@
             const limitVater = isVaterZahltEU ? calc.meta.sbEhegatteVater : calc.meta.sbNotwendigVater;
             const limitMutter = isMutterZahltEU ? calc.meta.sbEhegatteMutter : calc.meta.sbNotwendigMutter;
 
-            // Check if any child triggered a Kappung or Ersatzhaftung
             const hasKappungIsoliertVater = calc.auswertungenKinder.some(k => k.kappungIsoliertVater < 0);
             const hasKappungLeistungVater = calc.auswertungenKinder.some(k => k.kappungLeistungVater < 0);
             const hasErsatzVater = calc.auswertungenKinder.some(k => k.ersatzVater > 0);
@@ -1018,7 +1035,6 @@
 
                                                         <div className="grid grid-cols-2 gap-3 mt-4">
                                                             <div>
-                                                                <label className="block text-[10px] font-semibold text-blue-700 uppercase mb-1">{TEXTS.children.extraNeedFather}</label>
                                                                 <div className="flex items-start gap-1 mb-1 relative group">
                                                                     <label className="block text-[10px] font-semibold text-blue-700 uppercase">{TEXTS.children.extraNeedFather}</label>
                                                                     {mitEhegattenunterhalt && (
@@ -1032,7 +1048,6 @@
                                                                 <input type="text" inputMode="decimal" value={kind.mehrbedarfVater} onChange={e => updateKind(idx, 'mehrbedarfVater', e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 text-sm" />
                                                             </div>
                                                             <div>
-                                                                <label className="block text-[10px] font-semibold text-pink-700 uppercase mb-1">{TEXTS.children.extraNeedMother}</label>
                                                                 <div className="flex items-start gap-1 mb-1 relative group">
                                                                     <label className="block text-[10px] font-semibold text-pink-700 uppercase">{TEXTS.children.extraNeedMother}</label>
                                                                     {mitEhegattenunterhalt && (
@@ -1070,7 +1085,6 @@
                                         </div>
                                     )}
 
-                                    {/* Wrap existing outputs to fade them out on error */}
                                     <div className={`space-y-6 transition-opacity duration-300 ${hasInputError ? 'opacity-20 pointer-events-none select-none blur-sm' : ''}`}>
 
                                         <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
@@ -1082,18 +1096,24 @@
                                                     <div className="p-4 rounded-sm border border-slate-200">
                                                         <p className="text-blue-800 font-semibold mb-1 uppercase tracking-wider text-xs">{TEXTS.results.step1Father}</p>
                                                         <p className="text-2xl font-bold text-slate-800">{fmt(calc.vaterBereinigt)}</p>
-                                                        <p className="text-xs text-slate-500 mt-2">{TEXTS.results.step1DtBase} {calc.dtVater.gruppe}</p>
+                                                        <p className="text-xs text-slate-500 mt-2">{TEXTS.results.step1DtBase} {calc.dtVaterInitial.gruppe}</p>
+                                                        {calc.dtVaterInitial.gruppe !== calc.currentGrpVater && (
+                                                            <p className="text-xs text-amber-600 font-bold mt-1">{TEXTS.results.step1DtFinal} {calc.currentGrpVater}</p>
+                                                        )}
                                                     </div>
                                                     <div className="p-4 rounded-sm border border-slate-200">
                                                         <p className="text-pink-800 font-semibold mb-1 uppercase tracking-wider text-xs">{TEXTS.results.step1Mother}</p>
                                                         <p className="text-2xl font-bold text-slate-800">{fmt(calc.mutterBereinigt)}</p>
-                                                        <p className="text-xs text-slate-500 mt-2">{TEXTS.results.step1DtBase} {calc.dtMutter.gruppe}</p>
+                                                        <p className="text-xs text-slate-500 mt-2">{TEXTS.results.step1DtBase} {calc.dtMutterInitial.gruppe}</p>
+                                                        {calc.dtMutterInitial.gruppe !== calc.currentGrpMutter && (
+                                                            <p className="text-xs text-amber-600 font-bold mt-1">{TEXTS.results.step1DtFinal} {calc.currentGrpMutter}</p>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {numKinder > 0 && (
-                                                <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200 overflow-hidden">
+                                                <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200 overflow-hidden mt-6">
                                                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-2">{TEXTS.results.step2Title}</h3>
                                                     <p className="text-xs text-slate-500 mb-4">{TEXTS.results.step2Desc}</p>
 
@@ -1133,8 +1153,14 @@
                                                                 </tr>
                                                                 <tr className="border-b border-slate-200 text-slate-700">
                                                                     <td className="p-2">{TEXTS.calc.isolatedMax}</td>
-                                                                    {calc.auswertungenKinder.map(k => <td key={`maxv-${k.id}`} className="p-2">max. {fmt(k.maxVater)}</td>)}
+                                                                    {calc.auswertungenKinder.map(k => <td key={`maxv-${k.id}`} className="p-2">max. {fmt(k.initialMaxV)}</td>)}
                                                                 </tr>
+                                                                {calc.dtVaterInitial.gruppe !== calc.currentGrpVater && (
+                                                                    <tr className="border-b border-slate-200 text-amber-700 font-medium bg-amber-50">
+                                                                        <td className="p-2">↳ {TEXTS.calc.bkbDowngrade} (Gr. {calc.currentGrpVater})</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`bkbv-${k.id}`} className="p-2">{k.bkbAbzugV > 0 ? `-${fmt(k.bkbAbzugV)}` : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
                                                                 {hasKappungIsoliertVater && (
                                                                     <tr className="border-b border-slate-200 text-slate-700">
                                                                         <td className="p-2">{TEXTS.calc.capIsolated}</td>
@@ -1183,8 +1209,14 @@
                                                                 </tr>
                                                                 <tr className="border-b border-slate-200 text-slate-700">
                                                                     <td className="p-2">{TEXTS.calc.isolatedMax}</td>
-                                                                    {calc.auswertungenKinder.map(k => <td key={`maxm-${k.id}`} className="p-2">max. {fmt(k.maxMutter)}</td>)}
+                                                                    {calc.auswertungenKinder.map(k => <td key={`maxm-${k.id}`} className="p-2">max. {fmt(k.initialMaxM)}</td>)}
                                                                 </tr>
+                                                                {calc.dtMutterInitial.gruppe !== calc.currentGrpMutter && (
+                                                                    <tr className="border-b border-slate-200 text-amber-700 font-medium bg-amber-50">
+                                                                        <td className="p-2">↳ {TEXTS.calc.bkbDowngrade} (Gr. {calc.currentGrpMutter})</td>
+                                                                        {calc.auswertungenKinder.map(k => <td key={`bkbm-${k.id}`} className="p-2">{k.bkbAbzugM > 0 ? `-${fmt(k.bkbAbzugM)}` : '-'}</td>)}
+                                                                    </tr>
+                                                                )}
                                                                 {hasKappungIsoliertMutter && (
                                                                     <tr className="border-b border-slate-200 text-slate-700">
                                                                         <td className="p-2">{TEXTS.calc.capIsolated}</td>
@@ -1237,7 +1269,7 @@
                                             )}
 
                                             {mitEhegattenunterhalt && (
-                                                <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
+                                                <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200 mt-6">
                                                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-4">
                                                         {numKinder > 0 ? TEXTS.results.step3TitleHasKids : TEXTS.results.step3TitleNoKids}
                                                     </h3>
@@ -1260,7 +1292,7 @@
                                                 </div>
                                             )}
 
-                                            <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200">
+                                            <div className="bg-white p-6 rounded-md shadow-sm border border-slate-200 mt-6">
                                                 <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide border-b border-slate-200 pb-2 mb-2">
                                                     {mitEhegattenunterhalt ? (numKinder > 0 ? TEXTS.results.step4TitleHasKidsSpousal : TEXTS.results.step4TitleOthers) : (numKinder > 0 ? TEXTS.results.step4TitleOthers : "2. Endkontrolle (Leistungsfähigkeit gesamt)")}
                                                 </h3>
@@ -1435,9 +1467,16 @@
                                                     </tr>
                                                     <tr>
                                                         <td className="py-1">{TEXTS.calc.isolatedMax}</td>
-                                                        <td className="py-1 text-right">max. {fmt(k.maxVater)}</td>
-                                                        <td className="py-1 text-right">max. {fmt(k.maxMutter)}</td>
+                                                        <td className="py-1 text-right">max. {fmt(k.initialMaxV)}</td>
+                                                        <td className="py-1 text-right">max. {fmt(k.initialMaxM)}</td>
                                                     </tr>
+                                                    {(calc.dtVaterInitial.gruppe !== calc.currentGrpVater || calc.dtMutterInitial.gruppe !== calc.currentGrpMutter) && (
+                                                        <tr className="text-gray-600 text-xs italic">
+                                                            <td className="py-1">↳ {TEXTS.calc.bkbDowngrade}</td>
+                                                            <td className="py-1 text-right">{calc.dtVaterInitial.gruppe !== calc.currentGrpVater && k.bkbAbzugV > 0 ? `-${fmt(k.bkbAbzugV)} (Gr. ${calc.currentGrpVater})` : '-'}</td>
+                                                            <td className="py-1 text-right">{calc.dtMutterInitial.gruppe !== calc.currentGrpMutter && k.bkbAbzugM > 0 ? `-${fmt(k.bkbAbzugM)} (Gr. ${calc.currentGrpMutter})` : '-'}</td>
+                                                        </tr>
+                                                    )}
                                                     {(k.kappungIsoliertVater < 0 || k.kappungIsoliertMutter < 0) && (
                                                         <tr>
                                                             <td className="py-1">{TEXTS.calc.capIsolated}</td>
